@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import useSWR from "swr";
 import { ApiError, foldersAPI, linksAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
@@ -7,6 +7,7 @@ import { groupingClient } from "@/lib/starfield/client";
 import { freshProgress, intentFromDrop, runGrouping, type GroupIntent, type GroupProgress } from "@/lib/starfield/grouping";
 import { dropTarget, type HitOrb } from "@/lib/starfield/hit";
 import { defaultCardBox, layoutOrbs, type Box, type PlacedOrb } from "@/lib/starfield/layout";
+import { motionDurationMs, useHeldId, usePrefersReducedMotion } from "@/lib/starfield/motion";
 import { groupLines, incompleteFolderIds } from "@/lib/starfield/mst";
 import {
   LONG_PRESS_MS,
@@ -21,9 +22,23 @@ import {
   passedDragThreshold,
   type StarLink,
 } from "@/lib/starfield/model";
-import { BackgroundStars } from "./BackgroundStars";
+import {
+  STARFIELD_FOV_DEG,
+  cameraForPointer,
+  restingCamera,
+  restingFrame,
+  screenToWorld,
+  worldToScreen,
+  type ProjectionFrame,
+  type Vec3,
+} from "@/lib/starfield/project";
+import { loadStarfieldScene } from "./scene/load";
+import { webglAvailable } from "./scene/webgl";
+import type { SceneLine, SceneOrb } from "./scene/types";
 import { CreateCard, type CreateDraft } from "./CreateCard";
 import { OrbFace, OrbPanel, statusLabel } from "./OrbPanel";
+
+const StarfieldScene = lazy(() => loadStarfieldScene());
 
 interface FolderRow {
   id: number;
@@ -51,6 +66,23 @@ interface MoveMode {
 
 const DEFAULT_VIEW = { width: 960, height: 640 };
 
+class SceneBoundary extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+
+  componentDidCatch(): void {
+    this.props.onFail();
+  }
+
+  render() {
+    if (this.state.failed) return null;
+    return this.props.children;
+  }
+}
+
 function arrowStep(key: string): { x: number; y: number } | null {
   if (key === "ArrowLeft") return { x: -MOVE_STEP_PX, y: 0 };
   if (key === "ArrowRight") return { x: MOVE_STEP_PX, y: 0 };
@@ -59,15 +91,21 @@ function arrowStep(key: string): { x: number; y: number } | null {
   return null;
 }
 
+function samePose(a: Vec3, b: Vec3): boolean {
+  return Math.abs(a.x - b.x) < 0.05 && Math.abs(a.y - b.y) < 0.05 && Math.abs(a.z - b.z) < 0.05;
+}
+
 /**
  * The dashboard: a fixed dark field of short-link orbs.
  *
- * Positions are derived. A drop decides which folder a link joins, then the orb moves to the
- * place that folder hashes to. Nothing about the pixel is written to the server or to localStorage.
+ * Positions are derived. A drop decides which folder a link joins, then the orb moves to the place that
+ * folder hashes to, including its shallow depth. Nothing about the pixel is written to the server or to
+ * localStorage. The picture is a WebGL scene; the buttons are the controls.
  */
 export function Starfield() {
   const t = useT();
   const token = getToken();
+  const reduced = usePrefersReducedMotion();
   const frameRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState(DEFAULT_VIEW);
@@ -84,21 +122,24 @@ export function Starfield() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [live, setLive] = useState<{ id: number; x: number; y: number } | null>(null);
   const [move, setMove] = useState<MoveMode | null>(null);
+  const panel = useHeldId(live || move ? null : expandedId, live || move ? 0 : motionDurationMs(reduced));
   const [arriveId, setArriveId] = useState<number | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [retry, setRetry] = useState<GroupProgress | null>(null);
   const [removedIds, setRemovedIds] = useState<number[]>([]);
+  const [glOk, setGlOk] = useState(webglAvailable);
+  const [glBlocked, setGlBlocked] = useState(false);
+  const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.hidden);
+  const [keyboard, setKeyboard] = useState(false);
+  const [pose, setPose] = useState<Vec3>(() => restingCamera(DEFAULT_VIEW.width, DEFAULT_VIEW.height));
   const dragRef = useRef<LiveDrag | null>(null);
 
   const { data, error, isLoading, mutate } = useSWR(
     token ? ["starfield-links", folderFilter, tagFilter] : null,
     () => linksAPI.list(token!, 1, STARFIELD_PAGE_SIZE, "", folderFilter, tagFilter, "created_desc"),
   );
-  const { data: folderData, mutate: mutateFolders } = useSWR(
-    token ? "folders" : null,
-    () => foldersAPI.list(token!),
-  );
+  const { data: folderData, mutate: mutateFolders } = useSWR(token ? "folders" : null, () => foldersAPI.list(token!));
 
   const serverLinks = useMemo(
     () => ((data?.links ?? []) as Parameters<typeof normalizeLink>[0][]).map(normalizeLink).filter((link) => !removedIds.includes(link.id)),
@@ -182,6 +223,58 @@ export function Starfield() {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const onVis = () => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Tab" || event.key.startsWith("Arrow")) setKeyboard(true);
+    };
+    const onPointer = () => setKeyboard(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPointer);
+    };
+  }, []);
+
+  useEffect(() => {
+    const rest = () => restingCamera(viewport.width, viewport.height);
+    if (reduced || keyboard || move) {
+      setPose(rest());
+      return;
+    }
+    let raf = 0;
+    const apply = (clientX: number, clientY: number) => {
+      const rect = frameRef.current?.getBoundingClientRect();
+      const inside =
+        rect != null &&
+        clientX >= rect.left &&
+        clientX <= rect.right &&
+        clientY >= rect.top &&
+        clientY <= rect.bottom &&
+        rect.width > 0 &&
+        rect.height > 0;
+      const next = inside
+        ? cameraForPointer(viewport.width, viewport.height, { x: clientX - rect.left, y: clientY - rect.top }, false)
+        : rest();
+      setPose((current) => (samePose(current, next) ? current : next));
+    };
+    const onMove = (event: PointerEvent) => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => apply(event.clientX, event.clientY));
+    };
+    window.addEventListener("pointermove", onMove);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("pointermove", onMove);
+    };
+  }, [reduced, keyboard, move, viewport.width, viewport.height]);
+
   const viewBox: Box = { x: 0, y: 0, width: viewport.width, height: viewport.height };
   const card = cardBox ?? defaultCardBox(viewport);
   const placed = useMemo(
@@ -201,12 +294,25 @@ export function Starfield() {
     [links, folders, hiddenFolders, viewport.width, viewport.height, card.x, card.y, card.width, card.height],
   );
   const placedById = useMemo(() => new Map(placed.map((orb) => [orb.id, orb])), [placed]);
+  const restFrame = useMemo(() => restingFrame(viewport.width, viewport.height), [viewport.width, viewport.height]);
+  const viewFrame: ProjectionFrame = useMemo(
+    () => ({ width: viewport.width, height: viewport.height, fovDeg: STARFIELD_FOV_DEG, camera: pose }),
+    [viewport.width, viewport.height, pose],
+  );
 
   const pointOf = (orb: PlacedOrb): { x: number; y: number } => {
-    if (arriveId === orb.id) return { x: card.x + card.width / 2, y: card.y + card.height / 2 };
+    if (arriveId === orb.id && !reduced) return { x: card.x + card.width / 2, y: card.y + card.height / 2 };
     if (live?.id === orb.id) return { x: live.x, y: live.y };
     if (move?.id === orb.id) return { x: move.x, y: move.y };
     return { x: orb.x, y: orb.y };
+  };
+
+  const screenOf = (orb: PlacedOrb): { x: number; y: number } => {
+    const at = pointOf(orb);
+    const dragging = live?.id === orb.id || move?.id === orb.id;
+    if (dragging) return at;
+    const world = screenToWorld(at.x, at.y, orb.z, restFrame);
+    return worldToScreen(world, viewFrame);
   };
 
   useEffect(() => {
@@ -217,7 +323,7 @@ export function Starfield() {
 
   const hitOrbs = (): HitOrb[] =>
     placed.map((orb) => {
-      const at = pointOf(orb);
+      const at = screenOf(orb);
       return { id: orb.id, x: at.x, y: at.y, r: orb.r, folderId: orb.folderId, grouped: orb.grouped };
     });
 
@@ -282,7 +388,12 @@ export function Starfield() {
   };
 
   const commitAt = (id: number, x: number, y: number) => {
-    const target = dropTarget(id, x, y, hitOrbs().map((orb) => (orb.id === id ? { ...orb, x: -99999, y: -99999 } : orb)));
+    const target = dropTarget(
+      id,
+      x,
+      y,
+      hitOrbs().map((orb) => (orb.id === id ? { ...orb, x: -99999, y: -99999 } : orb)),
+    );
     const dragged = subject(id);
     const targetLink = target.kind === "orb" ? subject(target.id) : null;
     const intent = intentFromDrop(dragged, target, targetLink, t(UNNAMED_GROUP_SOURCE));
@@ -291,8 +402,6 @@ export function Starfield() {
 
   const commitRef = useRef(commitAt);
   commitRef.current = commitAt;
-  const expandedRef = useRef(expandedId);
-  expandedRef.current = expandedId;
 
   const toPoint = (event: PointerEvent) => {
     const rect = frameRef.current?.getBoundingClientRect();
@@ -410,44 +519,91 @@ export function Starfield() {
   }, [move]);
 
   const ordered = [...links].sort((a, b) => a.id - b.id);
-  const visibleLines = groupLines(
-    placed.map((orb) => ({
+  const sceneFailed = !glOk || glBlocked;
+  const showScene = !sceneFailed && !hidden;
+  const lineInput = placed.map((orb) => {
+    const at = screenOf(orb);
+    return {
       id: orb.id,
-      x: pointOf(orb).x,
-      y: pointOf(orb).y,
+      x: at.x,
+      y: at.y,
       folderId: orb.grouped ? orb.folderId : null,
       linkCount: orb.folderId == null ? 0 : countFor(orb.folderId),
-    })),
+    };
+  });
+  const visibleLines = groupLines(lineInput);
+  const incomplete = new Set(
+    incompleteFolderIds(
+      placed.map((orb) => ({
+        id: orb.id,
+        x: orb.x,
+        y: orb.y,
+        folderId: orb.grouped ? orb.folderId : null,
+        linkCount: orb.folderId == null ? 0 : countFor(orb.folderId),
+      })),
+    ),
   );
-  const incomplete = new Set(incompleteFolderIds(
-    placed.map((orb) => ({
-      id: orb.id,
-      x: orb.x,
-      y: orb.y,
-      folderId: orb.grouped ? orb.folderId : null,
-      linkCount: orb.folderId == null ? 0 : countFor(orb.folderId),
-    })),
-  ));
 
   const hotFolder = live
     ? (() => {
-        const target = dropTarget(live.id, live.x, live.y, hitOrbs().map((orb) => (orb.id === live.id ? { ...orb, x: -99999, y: -99999 } : orb)));
+        const target = dropTarget(
+          live.id,
+          live.x,
+          live.y,
+          hitOrbs().map((orb) => (orb.id === live.id ? { ...orb, x: -99999, y: -99999 } : orb)),
+        );
         return target.kind === "group" ? target.folderId : null;
       })()
     : null;
 
   const matched = ordered.filter((link) => linkMatchesQuery(link, query));
-  const state = error && !data ? "error" : isLoading && !data ? "loading" : links.length === 0 ? (query || folderFilter || tagFilter ? "nomatch" : "empty") : matched.length === 0 && query ? "nomatch" : "ready";
+  const state = sceneFailed
+    ? "webgl"
+    : error && !data
+      ? "error"
+      : isLoading && !data
+        ? "loading"
+        : links.length === 0
+          ? query || folderFilter || tagFilter
+            ? "nomatch"
+            : "empty"
+          : matched.length === 0 && query
+            ? "nomatch"
+            : "ready";
   const hiddenCount = Math.max(0, Number(data?.total_count ?? 0) - serverLinks.length);
-
   const groupMembers = (folderId: number) => placed.filter((orb) => orb.grouped && orb.folderId === folderId);
+
+  const sceneOrbs: SceneOrb[] = ordered.flatMap((link) => {
+    const orb = placedById.get(link.id);
+    if (!orb) return [];
+    const position = screenOf(orb);
+    return [
+      {
+        id: link.id,
+        x: position.x,
+        y: position.y,
+        z: orb.z,
+        r: orb.r,
+        dimmed: query.trim() !== "" && !linkMatchesQuery(link, query),
+        dragging: live?.id === link.id || move?.id === link.id,
+        uploadId: link.upload_id,
+        originalUrl: link.original_url,
+        shortCode: link.short_code,
+      },
+    ];
+  });
+  const sceneLines: SceneLine[] = visibleLines.map((line) => ({
+    from: line.from,
+    to: line.to,
+    hot: hotFolder === line.folderId,
+  }));
 
   const submit = async (draft: CreateDraft) => {
     if (!token) return false;
     setCreateError(null);
     try {
-      const data = await linksAPI.create(token, draft);
-      const raw = (data.link ?? data) as Parameters<typeof normalizeLink>[0];
+      const created = await linksAPI.create(token, draft);
+      const raw = (created.link ?? created) as Parameters<typeof normalizeLink>[0];
       const link = normalizeLink({ ...raw, upload_id: raw.upload_id ?? draft.upload_id ?? null });
       setExtras((current) => [...current.filter((item) => item.id !== link.id), link]);
       setArriveId(link.id);
@@ -463,52 +619,77 @@ export function Starfield() {
     }
   };
 
-  return (
-    <div ref={frameRef} data-starfield="" data-state={state} className="absolute inset-0 min-h-[480px] overflow-hidden bg-subtle text-strong">
-      <BackgroundStars />
-      <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" data-constellation="">
-        {visibleLines.map((line) => {
-          const from = placedById.get(line.from);
-          const to = placedById.get(line.to);
-          if (!from || !to) return null;
-          const a = pointOf(from);
-          const b = pointOf(to);
-          const hot = hotFolder === line.folderId;
-          return (
-            <line
-              key={`${line.from}-${line.to}`}
-              data-from={line.from}
-              data-to={line.to}
-              x1={a.x}
-              y1={a.y}
-              x2={b.x}
-              y2={b.y}
-              stroke="currentColor"
-              strokeWidth={hot ? 2.5 : 1.25}
-              className="text-line"
-            />
-          );
-        })}
-      </svg>
+  const retryGl = () => {
+    setGlBlocked(false);
+    setGlOk(webglAvailable());
+  };
 
-      {folders.map((folder) => {
+  const parallax = Math.abs(pose.x) > 0.05 || Math.abs(pose.y) > 0.05;
+
+  return (
+    <div
+      ref={frameRef}
+      data-starfield=""
+      data-state={state}
+      data-reduced-motion={reduced ? "true" : "false"}
+      data-motion-ms={motionDurationMs(reduced)}
+      data-parallax={parallax ? "on" : "off"}
+      className="absolute inset-0 min-h-[480px] overflow-hidden bg-subtle text-strong"
+    >
+      {showScene ? (
+        <div data-stars="" data-webgl-canvas="" data-frameloop="demand" aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <SceneBoundary onFail={() => setGlBlocked(true)}>
+            <Suspense fallback={null}>
+              <StarfieldScene
+                width={viewport.width}
+                height={viewport.height}
+                fovDeg={STARFIELD_FOV_DEG}
+                camera={pose}
+                orbs={sceneOrbs}
+                lines={sceneLines}
+                reduced={reduced}
+                onContextLost={() => setGlBlocked(true)}
+              />
+            </Suspense>
+          </SceneBoundary>
+        </div>
+      ) : null}
+
+      {sceneFailed ? null : (
+        <div data-constellation="" aria-hidden="true" className="sr-only">
+          {visibleLines.map((line) => (
+            <span key={`${line.from}-${line.to}`} data-line="" data-from={line.from} data-to={line.to} />
+          ))}
+        </div>
+      )}
+
+      {sceneFailed
+        ? null
+        : folders.map((folder) => {
             const members = groupMembers(folder.id);
             if (members.length === 0) return null;
-            const xs = members.map((orb) => pointOf(orb).x);
-            const ys = members.map((orb) => pointOf(orb).y - orb.r);
+            const spots = members.map((orb) => screenOf(orb));
             const label = nameOverrides[folder.id] ?? folder.name;
+            const top = Math.min(...spots.map((spot, index) => spot.y - members[index]!.r));
             return (
               <div
                 key={folder.id}
                 data-group-label={folder.id}
                 className="glass pointer-events-auto absolute z-10 -translate-x-1/2 rounded-full px-2 py-1 text-xs text-strong"
-                style={{ left: xs.reduce((sum, value) => sum + value, 0) / xs.length, top: Math.min(...ys) - 28 }}
+                style={{ left: spots.reduce((sum, spot) => sum + spot.x, 0) / spots.length, top: top - 28 }}
               >
                 <span>{label}</span>
                 {incomplete.has(folder.id) ? (
                   <span className="ml-2 inline-flex items-center gap-1 text-muted">
                     {t("组内还有未显示的链接")}
-                    <button type="button" className="text-link" onClick={() => { setFolderFilter(folder.id); setQuery(""); }}>
+                    <button
+                      type="button"
+                      className="text-link"
+                      onClick={() => {
+                        setFolderFilter(folder.id);
+                        setQuery("");
+                      }}
+                    >
                       {t("按此分组筛选")}
                     </button>
                   </span>
@@ -517,128 +698,145 @@ export function Starfield() {
             );
           })}
 
-      {ordered.map((link, index) => {
-        const orb = placedById.get(link.id);
-        if (!orb) return null;
-        const position = pointOf(orb);
-        const dimmed = query.trim() !== "" && !linkMatchesQuery(link, query);
-        const presence = linkPresence(link);
-        const status = statusLabel(presence, t);
-        const dragging = live?.id === link.id;
-        const name = linkLabel(link);
-        return (
-          <div
-            key={link.id}
-            className={`absolute z-10 ${dragging ? "" : "transition-transform duration-300 ease-out motion-reduce:transition-none"}`}
-            style={{ transform: `translate(${position.x - orb.r}px, ${position.y - orb.r}px)` }}
-            onPointerEnter={(event) => {
-              if (event.pointerType !== "mouse" || dragRef.current?.dragging || move) return;
-              setExpandedId(link.id);
-            }}
-            onPointerLeave={(event) => {
-              if (event.pointerType !== "mouse" || dragRef.current?.dragging) return;
-              const next = event.relatedTarget;
-              if (next instanceof Node && event.currentTarget.contains(next)) return;
-              setExpandedId((current) => (current === link.id ? null : current));
-            }}
-          >
-            <button
-              type="button"
-              data-orb=""
-              data-orb-id={link.id}
-              data-x={position.x}
-              data-y={position.y}
-              data-folder-id={link.folder_id ?? ""}
-              data-grouped={orb.grouped ? "true" : "false"}
-              data-dimmed={dimmed ? "true" : "false"}
-              data-dragging={dragging ? "true" : "false"}
-              data-status={presence}
-              data-mark={link.upload_id ? "file" : "link"}
-              tabIndex={orbTabIndex(index, activeIndex, ordered.length)}
-              aria-expanded={expandedId === link.id}
-              aria-label={status ? `${name}, ${status}` : name}
-              onPointerDown={(event) => beginPointer(link.id, event, false)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
+      {sceneFailed
+        ? null
+        : ordered.map((link, index) => {
+            const orb = placedById.get(link.id);
+            if (!orb) return null;
+            const position = screenOf(orb);
+            const dimmed = query.trim() !== "" && !linkMatchesQuery(link, query);
+            const presence = linkPresence(link);
+            const status = statusLabel(presence, t);
+            const dragging = live?.id === link.id;
+            const name = linkLabel(link);
+            return (
+              <div
+                key={link.id}
+                className="absolute z-10"
+                style={{ transform: `translate(${position.x - orb.r}px, ${position.y - orb.r}px)` }}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== "mouse" || dragRef.current?.dragging || move) return;
                   setExpandedId(link.id);
-                  return;
-                }
-                if (event.key === "Escape") setExpandedId((current) => (current === link.id ? null : current));
-                const step = arrowStep(event.key);
-                if (!step || move) return;
-                if (ordered.length <= 12) return;
-                event.preventDefault();
-                const next = (index + (event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1) + ordered.length) % ordered.length;
-                setActiveIndex(next);
-                const id = ordered[next]?.id;
-                frameRef.current?.querySelector<HTMLButtonElement>(`[data-orb-id="${id}"]`)?.focus();
-              }}
-              className={`relative rounded-full border border-line bg-canvas focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${dimmed ? "opacity-40" : ""} ${dragging ? "ring-2 ring-brand" : ""}`}
-              style={{ width: orb.r * 2, height: orb.r * 2 }}
-            >
-              <OrbFace link={link} />
-            </button>
-            {expandedId === link.id && !dragging && !move ? (
-              <OrbPanel
-                link={link}
-                grouped={orb.grouped}
-                groupName={orb.grouped && link.folder_id ? (nameOverrides[link.folder_id] ?? folders.find((folder) => folder.id === link.folder_id)?.name ?? null) : null}
-                incomplete={link.folder_id != null && incomplete.has(link.folder_id)}
-                folders={folders.map((folder) => ({ id: folder.id, name: folder.name }))}
-                onClose={() => {
-                  setExpandedId(null);
-                  frameRef.current?.querySelector<HTMLButtonElement>(`[data-orb-id="${link.id}"]`)?.focus();
                 }}
-                onJoin={(folderId) => {
-                  setExpandedId(null);
-                  void runIntent({ type: "join", linkId: link.id, folderId });
+                onPointerLeave={(event) => {
+                  if (event.pointerType !== "mouse" || dragRef.current?.dragging) return;
+                  const next = event.relatedTarget;
+                  if (next instanceof Node && event.currentTarget.contains(next)) return;
+                  setExpandedId((current) => (current === link.id ? null : current));
                 }}
-                onLeave={() => {
-                  if (link.folder_id == null) return;
-                  setExpandedId(null);
-                  void runIntent({ type: "leave", linkId: link.id, folderId: link.folder_id });
-                }}
-                onDissolve={() => {
-                  if (link.folder_id == null) return;
-                  setExpandedId(null);
-                  void runIntent({ type: "dissolve", folderId: link.folder_id });
-                }}
-                onRename={(next) => {
-                  if (link.folder_id == null) return;
-                  void runIntent({ type: "rename", folderId: link.folder_id, name: next });
-                }}
-                onDelete={() => {
-                  if (!token) return;
-                  void linksAPI.delete(token, link.id).then(() => {
-                    setRemovedIds((current) => [...current, link.id]);
-                    setExpandedId(null);
-                    void mutate();
-                  }).catch(() => {
-                    setActionError(t("删除失败"));
-                  });
-                }}
-                onSave={(title, url) => {
-                  if (!token) return;
-                  void linksAPI.update(token, link.id, { title, original_url: url }).then(() => {
-                    setFolderOverrides((current) => ({ ...current }));
-                    setExtras((current) => current.map((item) => (item.id === link.id ? { ...item, title, original_url: url } : item)));
-                    void mutate();
-                  }).catch(() => setActionError(t("更新失败")));
-                }}
-                onMove={() => {
-                  setExpandedId(null);
-                  setMove({ id: link.id, x: position.x, y: position.y });
-                }}
-                onArmDrag={(event) => {
-                  event.preventDefault();
-                  beginPointer(link.id, event, true);
-                }}
-              />
-            ) : null}
-          </div>
-        );
-      })}
+              >
+                <button
+                  type="button"
+                  data-orb=""
+                  data-orb-id={link.id}
+                  data-x={position.x}
+                  data-y={position.y}
+                  data-z={orb.z}
+                  data-folder-id={link.folder_id ?? ""}
+                  data-grouped={orb.grouped ? "true" : "false"}
+                  data-dimmed={dimmed ? "true" : "false"}
+                  data-dragging={dragging ? "true" : "false"}
+                  data-status={presence}
+                  data-mark={link.upload_id ? "file" : "link"}
+                  tabIndex={orbTabIndex(index, activeIndex, ordered.length)}
+                  aria-expanded={expandedId === link.id}
+                  aria-label={status ? `${name}, ${status}` : name}
+                  onPointerDown={(event) => beginPointer(link.id, event, false)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setExpandedId(link.id);
+                      return;
+                    }
+                    if (event.key === "Escape") setExpandedId((current) => (current === link.id ? null : current));
+                    const step = arrowStep(event.key);
+                    if (!step || move) return;
+                    if (ordered.length <= 12) return;
+                    event.preventDefault();
+                    const next = (index + (event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1) + ordered.length) % ordered.length;
+                    setActiveIndex(next);
+                    const id = ordered[next]?.id;
+                    frameRef.current?.querySelector<HTMLButtonElement>(`[data-orb-id="${id}"]`)?.focus();
+                  }}
+                  className={`relative rounded-full border border-transparent bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${dragging ? "ring-2 ring-brand" : ""}`}
+                  style={{ width: orb.r * 2, height: orb.r * 2 }}
+                >
+                  <span className="sr-only">
+                    <OrbFace link={link} />
+                  </span>
+                  {status ? (
+                    <span className={`pointer-events-none absolute left-1/2 top-full z-10 mt-1 -translate-x-1/2 whitespace-nowrap rounded bg-canvas px-1 text-[10px] leading-tight ${presence === "inactive" ? "text-muted" : "text-danger"}`}>
+                      {status}
+                    </span>
+                  ) : null}
+                </button>
+                {panel.id === link.id && !dragging && !move ? (
+                  <OrbPanel
+                    closing={panel.closing}
+                    link={link}
+                    grouped={orb.grouped}
+                    groupName={orb.grouped && link.folder_id ? (nameOverrides[link.folder_id] ?? folders.find((folder) => folder.id === link.folder_id)?.name ?? null) : null}
+                    incomplete={link.folder_id != null && incomplete.has(link.folder_id)}
+                    folders={folders.map((folder) => ({ id: folder.id, name: folder.name }))}
+                    onClose={() => {
+                      setExpandedId(null);
+                      frameRef.current?.querySelector<HTMLButtonElement>(`[data-orb-id="${link.id}"]`)?.focus();
+                    }}
+                    onJoin={(folderId) => {
+                      setExpandedId(null);
+                      void runIntent({ type: "join", linkId: link.id, folderId });
+                    }}
+                    onLeave={() => {
+                      if (link.folder_id == null) return;
+                      setExpandedId(null);
+                      void runIntent({ type: "leave", linkId: link.id, folderId: link.folder_id });
+                    }}
+                    onDissolve={() => {
+                      if (link.folder_id == null) return;
+                      setExpandedId(null);
+                      void runIntent({ type: "dissolve", folderId: link.folder_id });
+                    }}
+                    onRename={(next) => {
+                      if (link.folder_id == null) return;
+                      void runIntent({ type: "rename", folderId: link.folder_id, name: next });
+                    }}
+                    onDelete={() => {
+                      if (!token) return;
+                      void linksAPI
+                        .delete(token, link.id)
+                        .then(() => {
+                          setRemovedIds((current) => [...current, link.id]);
+                          setExpandedId(null);
+                          void mutate();
+                        })
+                        .catch(() => {
+                          setActionError(t("删除失败"));
+                        });
+                    }}
+                    onSave={(title, url) => {
+                      if (!token) return;
+                      void linksAPI
+                        .update(token, link.id, { title, original_url: url })
+                        .then(() => {
+                          setFolderOverrides((current) => ({ ...current }));
+                          setExtras((current) => current.map((item) => (item.id === link.id ? { ...item, title, original_url: url } : item)));
+                          void mutate();
+                        })
+                        .catch(() => setActionError(t("更新失败")));
+                    }}
+                    onMove={() => {
+                      setExpandedId(null);
+                      setMove({ id: link.id, x: position.x, y: position.y });
+                    }}
+                    onArmDrag={(event) => {
+                      event.preventDefault();
+                      beginPointer(link.id, event, true);
+                    }}
+                  />
+                ) : null}
+              </div>
+            );
+          })}
 
       <CreateCard
         cardRef={cardRef}
@@ -660,6 +858,14 @@ export function Starfield() {
               <p>{t("加载失败，请检查网络后重试。")}</p>
               <button type="button" className="mt-2 text-link" onClick={() => void mutate()}>
                 {t("重新加载")}
+              </button>
+            </div>
+          ) : null}
+          {state === "webgl" ? (
+            <div role="alert" data-webgl-error="">
+              <p>{t("此浏览器无法显示三维星空。请刷新，或换一个支持 WebGL 的浏览器。")}</p>
+              <button type="button" className="mt-2 text-link" onClick={retryGl}>
+                {t("重新尝试显示")}
               </button>
             </div>
           ) : null}

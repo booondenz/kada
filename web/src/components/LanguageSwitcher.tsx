@@ -1,5 +1,7 @@
 import { useEffect } from "react";
+import { motion } from "motion/react";
 import { LOCALE_LABELS, LOCALES, useI18n, useT, type Locale } from "@/lib/i18n";
+import { motionDurationMs, usePrefersReducedMotion } from "@/lib/starfield/motion";
 
 /**
  * The marks the capsule prints: "中" and "EN".
@@ -44,6 +46,7 @@ const SEGMENT_LABELS: Record<Locale, string> = { zh: "中", en: "EN" };
 export function LanguageSwitcher({ className = "" }: { className?: string }) {
   const { locale, setLocale } = useI18n();
   const t = useT();
+  const reduced = usePrefersReducedMotion();
   const activeIndex = Math.max(0, LOCALES.indexOf(locale));
 
   const segment = (active: boolean) => (active ? "text-white" : "text-muted hover:text-strong");
@@ -55,11 +58,12 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
       className={`relative inline-grid grid-cols-2 items-center rounded-full border border-line bg-muted-surface p-0.5 ${className}`}
     >
       {/* Half the track minus one padding step per side, so the thumb is flush at either end. */}
-      <span
+      <motion.span
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full bg-indigo-600 transition-transform duration-200 ease-out motion-reduce:transition-none ${
-          activeIndex === 1 ? "translate-x-full" : "translate-x-0"
-        }`}
+        className="pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full bg-indigo-600"
+        initial={false}
+        animate={{ x: activeIndex === 1 ? "100%" : "0%" }}
+        transition={{ duration: motionDurationMs(reduced) / 1000, ease: "easeOut" }}
       />
       {LOCALES.map((loc) => (
         <button
@@ -69,7 +73,7 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
           aria-pressed={locale === loc}
           aria-label={LOCALE_LABELS[loc]}
           title={LOCALE_LABELS[loc]}
-          className={`relative min-w-9 rounded-full px-2.5 py-1.5 text-xs font-semibold transition-colors ${segment(
+          className={`relative min-w-9 rounded-full px-2.5 py-1.5 text-xs font-semibold ${segment(
             locale === loc
           )}`}
         >

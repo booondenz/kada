@@ -7,6 +7,17 @@ import { I18nProvider } from "@/lib/i18n";
 import { ApiError, domainsAPI, foldersAPI, linksAPI, tagsAPI, utmAPI } from "@/lib/api";
 import { Starfield } from "./Starfield";
 
+const glProbe = vi.hoisted(() => ({ ok: true }));
+
+vi.mock("./scene/webgl", () => ({
+  MAX_PIXEL_RATIO: 2,
+  webglAvailable: () => glProbe.ok,
+}));
+
+vi.mock("./scene/load", () => ({
+  loadStarfieldScene: () => Promise.resolve({ default: () => null }),
+}));
+
 vi.mock("@/lib/api", () => {
   class ApiError extends Error {
     status: number;
@@ -70,9 +81,11 @@ function orbs() {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
 });
 
 beforeEach(() => {
+  glProbe.ok = true;
   vi.clearAllMocks();
   vi.mocked(linksAPI.list).mockResolvedValue({ links: [], total_count: 0, page: 1, page_size: 100 });
   vi.mocked(foldersAPI.list).mockResolvedValue({ folders: [] });
@@ -169,7 +182,7 @@ describe("starfield orbs", () => {
     const stars = document.querySelector("[data-stars]");
     expect(stars?.getAttribute("aria-hidden")).toBe("true");
     expect(stars?.getAttribute("tabindex")).toBeNull();
-    const lines = [...document.querySelectorAll("[data-constellation] line")];
+    const lines = [...document.querySelectorAll("[data-constellation] [data-line]")];
     expect(lines).toHaveLength(1);
     expect(lines[0]?.getAttribute("data-from")).toBe("1");
     expect(lines[0]?.getAttribute("data-to")).toBe("2");
@@ -230,7 +243,7 @@ describe("starfield orbs", () => {
     await screen.findByRole("button", { name: "Alpha" });
     fireEvent.change(screen.getByLabelText("搜索短链"), { target: { value: "alpha" } });
     expect(screen.getByRole("button", { name: "Beta" }).getAttribute("data-dimmed")).toBe("true");
-    expect(document.querySelectorAll("[data-constellation] line")).toHaveLength(1);
+    expect(document.querySelectorAll("[data-constellation] [data-line]")).toHaveLength(1);
     fireEvent.change(screen.getByLabelText("搜索短链"), { target: { value: "zzzz" } });
     expect(screen.getByText("没有匹配的链接")).toBeTruthy();
     expect(screen.queryByText("还没有链接")).toBeNull();
@@ -245,7 +258,7 @@ describe("starfield orbs", () => {
     vi.mocked(foldersAPI.list).mockResolvedValue({ folders: [{ id: 9, name: "北", link_count: 4 }] });
     renderField();
     await screen.findByRole("button", { name: "Only" });
-    expect(document.querySelectorAll("[data-constellation] line")).toHaveLength(0);
+    expect(document.querySelectorAll("[data-constellation] [data-line]")).toHaveLength(0);
     expect(screen.getByText("组内还有未显示的链接")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "按此分组筛选" }));
     await waitFor(() => expect(linksAPI.list).toHaveBeenCalledWith("tok", 1, 100, "", 9, 0, "created_desc"));
@@ -276,7 +289,7 @@ describe("starfield orbs", () => {
     await screen.findByLabelText("筛选标签");
     fireEvent.change(screen.getByLabelText("筛选标签"), { target: { value: "3" } });
     await screen.findByRole("button", { name: "A" });
-    const lines = [...document.querySelectorAll("[data-constellation] line")];
+    const lines = [...document.querySelectorAll("[data-constellation] [data-line]")];
     expect(lines).toHaveLength(1);
     expect(lines.some((line) => line.getAttribute("data-from") === "3" || line.getAttribute("data-to") === "3")).toBe(false);
   });
@@ -319,7 +332,7 @@ describe("grouping gestures", () => {
     await waitFor(() => expect(foldersAPI.create).toHaveBeenCalledWith("tok", "未命名分组"));
     expect(linksAPI.update).toHaveBeenCalledWith("tok", 1, { folder_id: 50 });
     expect(linksAPI.update).toHaveBeenCalledWith("tok", 2, { folder_id: 50 });
-    await waitFor(() => expect(document.querySelectorAll("[data-constellation] line").length).toBe(1));
+    await waitFor(() => expect(document.querySelectorAll("[data-constellation] [data-line]").length).toBe(1));
   });
 
   it("joins a third orb when it is dropped on an existing group", async () => {
@@ -445,5 +458,105 @@ describe("grouping gestures", () => {
     await waitFor(() => expect(linksAPI.update).toHaveBeenCalledWith("tok", 4, { folder_id: 9 }));
     expect(linksAPI.update).toHaveBeenCalledWith("tok", 5, { folder_id: 9 });
     expect(foldersAPI.delete).toHaveBeenCalledWith("tok", 4);
+  });
+});
+
+function setReduced(reduced: boolean) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({
+      matches: reduced && query.includes("prefers-reduced-motion"),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
+}
+
+describe("presentation", () => {
+  it("explains a missing WebGL context instead of showing an empty field", async () => {
+    glProbe.ok = false;
+    vi.mocked(linksAPI.list).mockResolvedValue({
+      links: [link({ id: 1, title: "A" })],
+      total_count: 1,
+    });
+    renderField();
+    expect(await screen.findByText(/三维星空/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "重新尝试显示" })).toBeTruthy();
+    expect(screen.queryByText("还没有链接")).toBeNull();
+    expect(screen.queryByRole("button", { name: "A" })).toBeNull();
+    expect(document.querySelector("[data-webgl-canvas]")).toBeNull();
+  });
+
+  it("turns pointer parallax off and snaps motion when reduced motion is requested", async () => {
+    setReduced(true);
+    vi.mocked(linksAPI.list).mockResolvedValue({
+      links: [link({ id: 1, title: "A" })],
+      total_count: 1,
+    });
+    renderField();
+    const field = await screen.findByRole("button", { name: "A" }).then(() => document.querySelector("[data-starfield]")!);
+    field.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: 960,
+        bottom: 640,
+        width: 960,
+        height: 640,
+        toJSON() {
+          return {};
+        },
+      }) as DOMRect;
+    fireEvent.pointerMove(window, { clientX: 12, clientY: 12 });
+    await waitFor(() => expect(field.getAttribute("data-parallax")).toBe("off"));
+    expect(field.getAttribute("data-reduced-motion")).toBe("true");
+    expect(field.getAttribute("data-motion-ms")).toBe("0");
+  });
+
+  it("unmounts the canvas when the document is hidden", async () => {
+    setReduced(false);
+    let hidden = false;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    vi.mocked(linksAPI.list).mockResolvedValue({
+      links: [link({ id: 1, title: "A" })],
+      total_count: 1,
+    });
+    renderField();
+    await screen.findByRole("button", { name: "A" });
+    expect(document.querySelector("[data-webgl-canvas]")?.getAttribute("data-frameloop")).toBe("demand");
+    hidden = true;
+    document.dispatchEvent(new Event("visibilitychange"));
+    await waitFor(() => expect(document.querySelector("[data-webgl-canvas]")).toBeNull());
+  });
+
+  it("follows the pointer when motion is allowed", async () => {
+    setReduced(false);
+    vi.mocked(linksAPI.list).mockResolvedValue({ links: [], total_count: 0 });
+    renderField();
+    const field = (await screen.findByText("还没有链接")).closest("[data-starfield]")!;
+    field.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: 960,
+        bottom: 640,
+        width: 960,
+        height: 640,
+        toJSON() {
+          return {};
+        },
+      }) as DOMRect;
+    fireEvent.pointerMove(window, { clientX: 8, clientY: 320 });
+    await waitFor(() => expect(field.getAttribute("data-parallax")).toBe("on"));
+    expect(field.getAttribute("data-motion-ms")).toBe("200");
   });
 });

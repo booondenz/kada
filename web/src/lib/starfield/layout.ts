@@ -34,9 +34,25 @@ export interface PlacedOrb {
   id: number;
   x: number;
   y: number;
+  /** Shallow depth, in the same pixel units as x and y. A group stays one constellation. */
+  z: number;
   r: number;
   folderId: number | null;
   grouped: boolean;
+}
+
+/**
+ * How far an orb may sit off the plane.
+ *
+ * The number is in screen pixels, and it is small next to a cluster's width, so a group still reads as a
+ * constellation rather than a volume. Member z is a fraction of that, hashed from the same ids.
+ */
+export const SHALLOW_Z_LIMIT = 28;
+export const GROUP_MEMBER_Z = 4;
+
+/** Depth from the same hash the x/y layout uses. Nothing here is stored. */
+export function shallowZ(seed: string, limit = SHALLOW_Z_LIMIT): number {
+  return (unit(`${seed}:z`) - 0.5) * 2 * limit;
 }
 
 const SEPARATION_PASSES = 8;
@@ -245,6 +261,7 @@ export function layoutOrbs(
       id: link.id,
       x: point.x,
       y: point.y,
+      z: shallowZ(`link:${link.id}`),
       r: orbRadius(link.clicks),
       folderId: link.folderId,
       grouped: false,
@@ -263,6 +280,7 @@ export function layoutOrbs(
         id,
         x: center.x + Math.cos(angle) * radius,
         y: center.y + Math.sin(angle) * radius,
+        z: shallowZ(`folder:${folderId}`) + shallowZ(`link:${id}:member`, GROUP_MEMBER_Z),
         r: orbRadius(link?.clicks ?? 0),
         folderId,
         grouped: true,
