@@ -40,7 +40,7 @@ export const router = createBrowserRouter([
   { path: "/r/:code", element: <Redirect /> },
   {
     path: "/dashboard",
-    // The shell owns the top bar, the filings, and the guest session. The index is the starfield.
+    // The shell owns the sidebar, the top bar and the sign-in guard; every page below renders inside it.
     element: (
       <AppLayout>
         <Outlet />
@@ -62,7 +62,7 @@ export const router = createBrowserRouter([
       { path: "events", element: <Events /> },
       { path: "folders", element: <Folders /> },
       // The user page was deleted with the sign-in it belonged to. The URL was shared and may be bookmarked,
-      // and the tokens that used to live on it are on the API page now.
+      // and the two things on it - tokens and the theme - live on the API page and in the top bar now.
       { path: "settings", element: <Navigate to="/dashboard/api" replace /> },
       // The operator console. It lives behind the same shell as everything else and the API refuses it to
       // anybody who cannot present ADMIN_SECRET; the sidebar only shows the entry when that check passes.

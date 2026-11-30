@@ -61,7 +61,7 @@ question six months later. Where a decision cost something, it says what.
 | Custom domains | DNS TXT ownership verification before a domain can serve links |
 | Analytics | Click totals, daily trend, platform breakdown, visitor list, raw event log |
 | Integrations | UTM templates, QR codes, CSV export, personal API tokens |
-| Presentation | Bilingual UI (Chinese / English), a fixed dark theme |
+| Presentation | Bilingual UI (Chinese / English), light and dark themes |
 
 The primary tension in the design is that **redirection is hot and analytics is cold**. Following a
 short link must be fast and must not fail because a database is busy, while counting clicks is
@@ -379,12 +379,12 @@ When adding UI text: write the Chinese string, wrap it in `t()`, and add the Eng
 
 #### 6.2 Theme
 
-The product is dark. There is no light theme and no control that follows the system.
+The app follows the browser's `prefers-color-scheme` by default and lets the user override it from
+用户 → 外观, with a third option that hands control back to the system.
 
-- `data-theme="dark"` is written on `<html>` in `index.html`, with `color-scheme: dark`. The head script
-  sets the same attribute unconditionally and does not read `kada.theme` or the system preference. An old
-  stored value is ignored. CSS with no `data-theme` is the same dark ramp, so a missing attribute is not a
-  light page. Tailwind's `dark:` variant is still an attribute selector.
+- `data-theme="light|dark"` on `<html>` is the single source of truth. Tailwind's `dark:` variant is
+  redefined as an attribute selector, so it works on any browser and the OS setting and an explicit
+  choice take the same path.
 - **Colours are roles, not shades.** `text-body` and `bg-canvas` resolve per theme; `text-gray-700`
   cannot, because a shade that reads correctly on white is usually wrong on near-black. The scales are not
   inverted wholesale: `bg-indigo-600 text-white` is a fill and its type, and lightening the fill for a dark
@@ -407,15 +407,19 @@ The product is dark. There is no light theme and no control that follows the sys
   are themselves themed; left alone it paints white panels and near-white code chips on a near-black page.
   The half-opacity form (`bg-gray-50/50`) is *not* remappable - Tailwind inlines that value as `oklch` -
   which is why the panels that used it now say `bg-subtle`.
-- **There is no theme switch.** The top bar is GitHub, domains, API, language, and More. Do not add a
-  control that writes `kada.theme` or reads the system color scheme.
+- **The switch is in the top bar.** A one-click sun/moon toggle sits beside the language switcher and pins
+  an explicit choice; Settings keeps the three-way control (follow system / light / dark). Before
+  hydration the toggle renders the server's assumption and is disabled, because the real value comes from
+  `localStorage` and reading it during the first client render is the hydration mismatch `useHydrated`
+  exists to prevent.
 - **Links and errors are tokens too.** `text-link` and `text-danger` carry the two roles the neutral ramp
   cannot express, and both are redefined per theme: indigo-700 and red-600 are legible on white and
   vanish on the near-black canvas, indigo-300 and red-400 the other way round. A component writes the
   role and stops thinking about which theme is on.
-- An inline `<script>` in the document head sets `data-theme="dark"` while the HTML is parsed. It does
-  not branch on storage or the system. `web/scripts/check-theme-timing.mjs` fails if that attribute is
-  anything but dark, including when the browser preference and a stored `kada.theme` both say light.
+- An inline `<script>` in the document head sets the attribute while the HTML is parsed. It is
+  deliberately **not** `next/script`'s `beforeInteractive`: that queues the body through Next's loader,
+  which measured 62ms *after* the first frame and produced a visible light flash. `scripts/check-theme-timing.mjs`
+  measures this and fails if the theme lands after the first frame.
 
 Client components that read `localStorage` gate on `useHydrated()` (`src/lib/useHydrated.ts`). Reading a
 token or a stored preference straight into render output makes the server's HTML and the client's first

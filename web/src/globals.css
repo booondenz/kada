@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
 /*
- * The page is dark. `data-theme="dark"` is on the document from the first byte, and the head script
- * sets it again without consulting storage or the operating system. There is no light theme to switch to.
+ * Dark mode is driven by `data-theme` on <html>, not by the `prefers-color-scheme` media query.
+ *
+ * Tailwind's default `dark:` variant asks the browser directly, which cannot be overridden by a
+ * preference the app stores itself. Making the attribute the single source of truth means the OS setting
+ * and an explicit choice travel the same path, and a component never has to care which one won.
+ * The script index.html carries sets the attribute before the first paint, so there is no flash.
  */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -22,23 +26,24 @@
 @theme {
   --color-brand: #4f46e5;        /* indigo-600 brand color */
   --color-brand-dark: #4338ca;   /* indigo-700 */
-  --color-brand-soft: rgb(99 102 241 / 0.18);
-  --color-brand-ink: #c7d2fe;
+  --color-brand-soft: #eef2ff;   /* indigo-50: brand-tinted surface */
+  --color-brand-ink: #4338ca;    /* indigo-700: text and icons on that surface */
 
   /*
-   * These are the dark roles. They are the values whether or not data-theme is present, so a missing
-   * attribute cannot flash a light page.
+   * Tailwind v4 has no `dark` config key; both themes are expressed as CSS variables. The light values
+   * mirror Tailwind's default palette, so replacing a `bg-gray-50` with `bg-subtle` does not change the
+   * light appearance at all - the tokens exist so that one class can mean two things.
    */
-  --color-canvas: #232324;       /* cards and glass, a step above the page */
-  --color-subtle: #151517;       /* the starfield and the page */
-  --color-muted-surface: #2c2c2e;/* chips, inert controls */
-  --color-raised: #353638;       /* filled and selected states */
-  --color-strong: #f9fafb;       /* headings and primary text */
-  --color-body: #cfd3d6;         /* body text */
-  --color-muted: #adb2b8;        /* secondary text */
-  --color-faint: #8a8f96;        /* placeholders, disabled, icons */
-  --color-line: #ffffff1f;       /* borders and the group lines */
-  --color-line-strong: #ffffff29;/* control borders */
+  --color-canvas: #ffffff;       /* page and card background */
+  --color-subtle: #f9fafb;       /* gray-50: recessed panels, table headers */
+  --color-muted-surface: #f3f4f6;/* gray-100: chips, inert controls */
+  --color-raised: #e5e7eb;       /* gray-200: selected / filled states */
+  --color-strong: #111827;       /* gray-900: headings and primary text */
+  --color-body: #374151;         /* gray-700: body text */
+  --color-muted: #6b7280;        /* gray-500: secondary text */
+  --color-faint: #9ca3af;        /* gray-400: placeholders, disabled, icons */
+  --color-line: #e5e7eb;         /* gray-200: borders and dividers */
+  --color-line-strong: #d1d5db;  /* gray-300: control borders, hover dividers */
 
   /*
    * Two roles the neutral ramp cannot express, because neither is a grey: a link, which is the accent read
@@ -47,15 +52,11 @@
    * red-400 the other way round - so a component writes `text-link` or `text-danger` and stops thinking
    * about which theme is on.
    */
-  --color-link: #a5b4fc;
-  --color-danger: #f25a5a;
+  --color-link: #4338ca;         /* indigo-700: inline links and text actions */
+  --color-danger: #dc2626;       /* red-600: field errors, failed states */
 }
 
-/*
- * The same dark roles, applied with or without the attribute. A document that has not yet received
- * data-theme="dark" is still dark. There is no light theme.
- */
-:root,
+/* Dark theme: the neutral roles move to a near-black canvas and light type. */
 [data-theme="dark"] {
   color-scheme: dark;
 
@@ -175,21 +176,9 @@
   --color-white: #ffffff;
 }
 
-html {
-  color-scheme: dark;
-}
-
-.glass {
-  background: color-mix(in srgb, var(--color-canvas) 82%, transparent);
-  backdrop-filter: blur(18px);
-  border: 1px solid var(--color-line);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 14%, transparent);
-}
-
 body {
   background: var(--color-subtle);
   color: var(--color-strong);
-  color-scheme: dark;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 }

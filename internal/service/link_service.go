@@ -468,15 +468,7 @@ func (s *LinkService) Update(ctx context.Context, linkID, userID int64, req doma
 	updateIfSet("domain", req.Domain)
 	updateIfSet("expires_at", expiresAt)
 	updateIfSet("is_active", req.IsActive)
-	// 0 clears the folder. A missing or null field leaves it alone, and the column is a nullable
-	// foreign key, so the clear is SQL NULL rather than the integer 0 (which no folder row has).
-	if req.FolderID != nil {
-		if *req.FolderID == 0 {
-			updates["folder_id"] = gorm.Expr("NULL")
-		} else {
-			updates["folder_id"] = *req.FolderID
-		}
-	}
+	updateIfSet("folder_id", req.FolderID)
 	updateIfSet("utm_source", req.UTMSource)
 	updateIfSet("utm_medium", req.UTMMedium)
 	updateIfSet("utm_campaign", req.UTMCampaign)
@@ -905,7 +897,6 @@ func linkInfoFromEntity(row entity.Link) *domain.LinkInfo {
 		CreatedAt:     row.CreatedAt,
 		UpdatedAt:     row.UpdatedAt,
 		FolderID:      row.FolderID,
-		UploadID:      row.UploadID,
 		HasPassword:   row.PasswordHash != nil && *row.PasswordHash != "",
 		UTMSource:     row.UTMSource,
 		UTMMedium:     row.UTMMedium,

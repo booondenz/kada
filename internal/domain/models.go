@@ -130,24 +130,22 @@ type LinkInfo struct {
 	IsActive    bool    `json:"is_active"`
 	// BlockedAt is set when an operator stopped the link. It reaches two readers: the owner, whose link
 	// page has to say why it is not being served, and the redirect, which refuses to serve it.
-	BlockedAt     *time.Time `json:"blocked_at"`
-	BlockedReason *string    `json:"blocked_reason"`
-	ExpiresAt     *time.Time `json:"expires_at"`
-	CreatedAt     time.Time  `json:"created_at"`
-	UpdatedAt     time.Time  `json:"updated_at"`
-	FolderID      *int64     `json:"folder_id"`
-	FolderName    *string    `json:"folder_name"`
-	// UploadID is set for a file link. The starfield uses it to draw a file mark instead of a site icon.
-	UploadID    *int64        `json:"upload_id,omitempty"`
-	Tags        []LinkTagInfo `json:"tags"`
-	HasPassword bool          `json:"has_password"`
-	UTMSource   *string       `json:"utm_source,omitempty"`
-	UTMMedium   *string       `json:"utm_medium,omitempty"`
-	UTMCampaign *string       `json:"utm_campaign,omitempty"`
-	UTMTerm     *string       `json:"utm_term,omitempty"`
-	UTMContent  *string       `json:"utm_content,omitempty"`
-	IosURL      *string       `json:"ios_url,omitempty"`
-	AndroidURL  *string       `json:"android_url,omitempty"`
+	BlockedAt     *time.Time    `json:"blocked_at"`
+	BlockedReason *string       `json:"blocked_reason"`
+	ExpiresAt     *time.Time    `json:"expires_at"`
+	CreatedAt     time.Time     `json:"created_at"`
+	UpdatedAt     time.Time     `json:"updated_at"`
+	FolderID      *int64        `json:"folder_id"`
+	FolderName    *string       `json:"folder_name"`
+	Tags          []LinkTagInfo `json:"tags"`
+	HasPassword   bool          `json:"has_password"`
+	UTMSource     *string       `json:"utm_source,omitempty"`
+	UTMMedium     *string       `json:"utm_medium,omitempty"`
+	UTMCampaign   *string       `json:"utm_campaign,omitempty"`
+	UTMTerm       *string       `json:"utm_term,omitempty"`
+	UTMContent    *string       `json:"utm_content,omitempty"`
+	IosURL        *string       `json:"ios_url,omitempty"`
+	AndroidURL    *string       `json:"android_url,omitempty"`
 	// Targets is the pool, empty for a link that still resolves to OriginalURL. It travels with the link
 	// through the cache on purpose: the redirect picks from it on every request and cannot afford a query.
 	Targets []LinkTargetInfo `json:"targets,omitempty"`

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { LOCALE_LABELS, LOCALES, useI18n, useT, type Locale } from "@/lib/i18n";
+import { LOCALE_LABELS, LOCALES, useI18n, type Locale } from "@/lib/i18n";
 
 /**
  * The marks the capsule prints: "中" and "EN".
@@ -43,7 +43,6 @@ const SEGMENT_LABELS: Record<Locale, string> = { zh: "中", en: "EN" };
  */
 export function LanguageSwitcher({ className = "" }: { className?: string }) {
   const { locale, setLocale } = useI18n();
-  const t = useT();
   const activeIndex = Math.max(0, LOCALES.indexOf(locale));
 
   const segment = (active: boolean) => (active ? "text-white" : "text-muted hover:text-strong");
@@ -51,7 +50,7 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
   return (
     <div
       role="group"
-      aria-label={t("语言")}
+      aria-label="Language"
       className={`relative inline-grid grid-cols-2 items-center rounded-full border border-line bg-muted-surface p-0.5 ${className}`}
     >
       {/* Half the track minus one padding step per side, so the thumb is flush at either end. */}

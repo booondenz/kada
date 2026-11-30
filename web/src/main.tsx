@@ -5,12 +5,13 @@ import { Toaster } from "sonner";
 
 import { LocaleHtmlLang } from "@/components/LanguageSwitcher";
 import { I18nProvider } from "@/lib/i18n/context";
+import { ThemeProvider } from "@/lib/theme";
 import { router } from "@/router";
 
 import "@/globals.css";
 
-// The document is already data-theme="dark" (index.html, repeated by the head script). The bundle does
-// not choose a theme.
+// The theme attribute is already on <html> by the time this runs: index.html carries the script that sets
+// it (see src/lib/theme/bootstrap.ts). Nothing here has to decide the theme before the first paint.
 const container = document.getElementById("root");
 if (!container) {
   throw new Error("the root element is missing from index.html");
@@ -18,10 +19,12 @@ if (!container) {
 
 createRoot(container).render(
   <StrictMode>
-    <I18nProvider>
-      <LocaleHtmlLang />
-      <RouterProvider router={router} />
-      <Toaster position="top-center" richColors closeButton toastOptions={{ duration: 3000 }} />
-    </I18nProvider>
+    <ThemeProvider>
+      <I18nProvider>
+        <LocaleHtmlLang />
+        <RouterProvider router={router} />
+        <Toaster position="top-center" richColors closeButton toastOptions={{ duration: 3000 }} />
+      </I18nProvider>
+    </ThemeProvider>
   </StrictMode>
 );
