@@ -53,9 +53,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (boot !== "ready") {
     return (
-      <div className="flex h-screen items-center justify-center bg-transparent px-6 text-strong">
+      <div className="flex h-screen items-center justify-center bg-subtle px-6 text-strong">
         {boot === "failed" ? (
-          <div data-glass-kind="modal" className="glass-copy max-w-sm rounded-xl px-4 py-4 text-center">
+          <div className="max-w-sm text-center">
             <p className="text-sm text-body">{t("暂时无法打开会话，请稍后重试。")}</p>
             <button
               type="button"
@@ -76,16 +76,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex h-screen flex-col overflow-hidden bg-transparent text-strong">
+      <div className="flex h-screen flex-col overflow-hidden bg-subtle text-strong">
         <TopBar />
-        <main className={home ? "relative min-h-0 flex-1" : "relative min-h-0 flex-1 overflow-hidden"}>
-          {home ? (
-            children
-          ) : (
-            <div data-glass-kind="stage" className="h-full overflow-y-auto px-4 py-6 sm:px-6">
-              <div className="glass-copy mx-auto max-w-5xl rounded-2xl px-4 py-4">{children}</div>
-            </div>
-          )}
+        <main className={home ? "relative min-h-0 flex-1" : "min-h-0 flex-1 overflow-y-auto"}>
+          {home ? children : <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">{children}</div>}
         </main>
         <FilingCredits />
       </div>

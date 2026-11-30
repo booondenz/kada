@@ -35,9 +35,9 @@ export function GitHubLink({ labeled = false }: { labeled?: boolean }) {
       rel="noreferrer noopener"
       aria-label={label}
       title={label}
-      data-glass-kind="topbar"
+      whileHover={reduced ? undefined : { y: -1 }}
       transition={{ duration: motionDurationMs(reduced) / 1000 }}
-      className="glass-copy inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-muted hover:text-strong"
+      className="inline-flex items-center gap-1.5 rounded-lg p-2 text-sm text-muted hover:bg-muted-surface hover:text-strong"
     >
       <GitHubMark />
       {labeled ? <span>{label}</span> : null}

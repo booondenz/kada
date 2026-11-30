@@ -34,7 +34,7 @@ export interface PlacedOrb {
   id: number;
   x: number;
   y: number;
-  /** Working-band depth, in the same pixel units as x and y. A group stays one constellation. */
+  /** Shallow depth, in the same pixel units as x and y. A group stays one constellation. */
   z: number;
   r: number;
   folderId: number | null;
@@ -42,14 +42,13 @@ export interface PlacedOrb {
 }
 
 /**
- * How far an orb may sit off the working plane.
+ * How far an orb may sit off the plane.
  *
- * The old scene capped this at ±28px, which read as a sticker on the glass. The working band is now deep
- * enough to separate from the background layers, and a group member only adds `GROUP_MEMBER_Z`, which is
- * much smaller than the distance between two group centres, so the constellation does not twist apart.
+ * The number is in screen pixels, and it is small next to a cluster's width, so a group still reads as a
+ * constellation rather than a volume. Member z is a fraction of that, hashed from the same ids.
  */
-export const SHALLOW_Z_LIMIT = 180;
-export const GROUP_MEMBER_Z = 14;
+export const SHALLOW_Z_LIMIT = 28;
+export const GROUP_MEMBER_Z = 4;
 
 /** Depth from the same hash the x/y layout uses. Nothing here is stored. */
 export function shallowZ(seed: string, limit = SHALLOW_Z_LIMIT): number {

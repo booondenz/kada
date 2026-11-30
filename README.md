@@ -19,7 +19,7 @@ The backend is written in Go, the frontend is a Vite single-page app served as s
 - Link preview, QR codes, and CSV export
 - Click analytics dashboard (overview, platform breakdown, daily trend, visitor detail)
 - Open API tokens
-- A fixed dark 3D starfield for the whole product: the link home, management pages, privacy, and the report form. Short links are lit orbs on the home page only; a line means they share a folder. There is no light theme. The redirect page does not load the 3D engine.
+- A fixed dark 3D starfield for the link home. Short links are lit orbs; a line means they share a folder. There is no light theme.
 
 ## Tech stack
 

@@ -364,8 +364,6 @@ export const zh = {
   "分组名称": "分组名称",
   "此浏览器无法显示三维星空。请刷新，或换一个支持 WebGL 的浏览器。": "此浏览器无法显示三维星空。请刷新，或换一个支持 WebGL 的浏览器。",
   "重新尝试显示": "重新尝试显示",
-  "星空无法绘制。当前页面仍可使用，需要 WebGL 才能显示星空。": "星空无法绘制。当前页面仍可使用，需要 WebGL 才能显示星空。",
-  "玻璃使用雾面厚度材质，星空从玻璃边缘和体内透出。": "玻璃使用雾面厚度材质，星空从玻璃边缘和体内透出。",
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -733,6 +731,4 @@ export const en: Messages = {
   "分组名称": "Group name",
   "此浏览器无法显示三维星空。请刷新，或换一个支持 WebGL 的浏览器。": "This browser cannot show the 3D starfield. Refresh, or use a browser with WebGL.",
   "重新尝试显示": "Try showing it again",
-  "星空无法绘制。当前页面仍可使用，需要 WebGL 才能显示星空。": "The starfield cannot be drawn. This page still works. WebGL is required to show the starfield.",
-  "玻璃使用雾面厚度材质，星空从玻璃边缘和体内透出。": "The glass is a thick frosted material. The starfield shows through its edges and its body.",
 };

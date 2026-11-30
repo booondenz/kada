@@ -1,8 +1,8 @@
 /**
- * What the page hands the scene.
+ * What the dashboard hands the scene.
  *
- * Positions are already in the canvas's screen pixels (layout, or the pointer while dragging). The scene
- * projects them; it does not decide groups, and it does not import the API.
+ * Positions are already in screen pixels (layout, or the pointer while dragging). The scene projects
+ * them; it does not decide groups, and it does not import the API.
  */
 
 export interface SceneOrb {
@@ -28,8 +28,6 @@ export interface SceneCamera {
   x: number;
   y: number;
   z: number;
-  yaw: number;
-  pitch: number;
 }
 
 export interface StarfieldSceneProps {
@@ -40,7 +38,5 @@ export interface StarfieldSceneProps {
   orbs: SceneOrb[];
   lines: SceneLine[];
   reduced: boolean;
-  /** Idle or pointer motion. Reduced motion forces the demand loop and a snapped pose. */
-  drift: boolean;
   onContextLost: () => void;
 }

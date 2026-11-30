@@ -15,7 +15,7 @@ npm run lint     # eslint
 |---|---|
 | `src/router.tsx` | The route table - the only place that says which URLs exist |
 | `src/pages/` | One file per route |
-| `src/components/` | The shell (top bar, filings, starfield) and shared pieces. The 3D world is `components/starfield/scene/` and is loaded by the product shell for `/dashboard`, `/privacy`, and `/report`. |
+| `src/components/` | The shell (top bar, filings, starfield) and shared pieces. The 3D scene is `components/starfield/scene/` and is loaded only from `/dashboard`. |
 | `src/lib/` | API client, auth, i18n dictionary, theme, and the pure helpers the tests cover |
 | `src/globals.css` | Tailwind entry point and the theme tokens |
 | `index.html` | The document shell |
@@ -33,10 +33,8 @@ which is a warning today and a syntax error once Vite makes that loader its defa
 The build is static files, so production has no Node process: nginx serves `dist/` directly. See
 `deploy/nginx/nginx-prod.conf` and the deployment section of `CONTRIBUTING.md`.
 
-`three` and `@react-three/fiber` are loaded with the shared world (`scene/load.ts` dynamic import).
-The product shell (`SkyShell`) mounts that world once for `/dashboard` and its child pages, and the same
-chunk covers `/privacy` and `/report`. It must not appear in the initial module graph, and `/r/:code`
-must not reach the chunk. After `npm run build`, `npm run check:bundle` fails if the entry chunk contains
-three or if the redirect chunk can reach it. Management pages use the sky as a glass stage and do not
-fetch the starfield link list. 2D motion on the bar, the create card, and the expand layer uses the
-`motion` package. Do not add `framer-motion` beside it.
+`three` and `@react-three/fiber` are loaded with the dashboard scene (`scene/load.ts` dynamic import).
+They must not appear in the initial module graph shared by `/privacy`, `/report`, `/r/:code`, and
+`/dashboard/api`. After `npm run build`, `npm run check:bundle` fails if the entry chunk contains three.
+2D motion on the bar, the create card, and the expand layer uses the `motion` package. Do not add
+`framer-motion` beside it.

@@ -168,9 +168,9 @@ export function CreateCard({
       ref={cardRef}
       initial={reduced ? { x: "-50%", y: "-50%" } : { opacity: 0, x: "-50%", y: "calc(-50% + 12px)" }}
       animate={{ opacity: 1, x: "-50%", y: "-50%" }}
+      whileHover={reduced ? undefined : { y: "calc(-50% - 2px)" }}
       transition={{ duration, ease: "easeOut" }}
-      data-glass-kind="create"
-      className="glass-copy absolute left-1/2 top-1/2 z-20 w-[min(28rem,calc(100%-2rem))] rounded-2xl p-4"
+      className="glass absolute left-1/2 top-1/2 z-20 w-[min(28rem,calc(100%-2rem))] rounded-2xl p-4"
     >
       <form onSubmit={(event) => void submit(event)} className="space-y-3">
         <label className="block text-sm font-medium text-strong" htmlFor="starfield-url">
