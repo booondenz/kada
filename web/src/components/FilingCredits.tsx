@@ -23,20 +23,17 @@ export function FilingCredits() {
       initial={reduced ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration, ease: "easeOut" }}
-      className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-line bg-transparent px-4 py-2 text-xs"
+      data-glass-kind="filing"
+      className="glass-copy relative z-40 flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-2 text-xs"
     >
       <IcpNotice className={link} />
       <PublicSecurityNotice className={link} />
-      <motion.span whileHover={reduced ? undefined : { y: -1 }} transition={{ duration }}>
-        <Link to="/privacy" className="text-muted hover:text-strong">
-          {t("隐私政策")}
-        </Link>
-      </motion.span>
-      <motion.span whileHover={reduced ? undefined : { y: -1 }} transition={{ duration }}>
-        <Link to="/report" className="text-muted hover:text-strong">
-          {t("举报")}
-        </Link>
-      </motion.span>
+      <Link to="/privacy" className="text-muted hover:text-strong">
+        {t("隐私政策")}
+      </Link>
+      <Link to="/report" className="text-muted hover:text-strong">
+        {t("举报")}
+      </Link>
     </motion.footer>
   );
 }

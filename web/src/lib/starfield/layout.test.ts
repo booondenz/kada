@@ -66,6 +66,19 @@ describe("layoutOrbs", () => {
     }
   });
 
+  it("spreads the working band much farther than ±28px and keeps a group tighter than that", () => {
+    expect(SHALLOW_Z_LIMIT).toBeGreaterThan(28 * 4);
+    expect(GROUP_MEMBER_Z * 2).toBeLessThan(SHALLOW_Z_LIMIT);
+    let spread = 0;
+    for (let i = 1; i <= 48; i += 1) {
+      for (let j = i + 1; j <= 48; j += 1) {
+        spread = Math.max(spread, Math.abs(shallowZ(`folder:${i}`) - shallowZ(`folder:${j}`)));
+      }
+    }
+    expect(spread).toBeGreaterThan(GROUP_MEMBER_Z * 2);
+    expect(spread).toBeGreaterThan(28);
+  });
+
   it("gives every orb a shallow z and keeps a group on one plane", () => {
     const placed = place(
       [

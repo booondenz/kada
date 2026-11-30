@@ -1,6 +1,9 @@
+import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate, Outlet } from "react-router";
 
 import { AppLayout } from "@/components/AppLayout";
+import { PublicLayout } from "@/components/PublicLayout";
+import { SkyShell } from "@/components/starfield/world/SkyShell";
 import Analytics from "@/pages/dashboard/Analytics";
 import Api from "@/pages/dashboard/Api";
 import Customers from "@/pages/dashboard/Customers";
@@ -15,8 +18,9 @@ import Tags from "@/pages/dashboard/Tags";
 import Targets from "@/pages/dashboard/Targets";
 import Utm from "@/pages/dashboard/Utm";
 import Privacy from "@/pages/Privacy";
-import Redirect from "@/pages/Redirect";
 import Report from "@/pages/Report";
+
+const RedirectPage = lazy(() => import("@/pages/Redirect"));
 
 /**
  * The route table.
@@ -33,11 +37,14 @@ export const router = createBrowserRouter([
   { path: "/", element: <Navigate to="/dashboard" replace /> },
   { path: "/login", element: <Navigate to="/dashboard" replace /> },
   { path: "/register", element: <Navigate to="/dashboard" replace /> },
-  { path: "/privacy", element: <Privacy /> },
+  {
+    // One world for the product and the public pages. The redirect interstitial is not a child: it must
+    // not load the scene.
+    element: <SkyShell />,
+    children: [
+  { path: "/privacy", element: <PublicLayout><Privacy /></PublicLayout> },
   // The complaint form a stopped link offers. Public, because the visitor who needs it has no account.
-  { path: "/report", element: <Report /> },
-  // The interstitial the backend redirects to when a short link needs a password or a deep-link hop.
-  { path: "/r/:code", element: <Redirect /> },
+  { path: "/report", element: <PublicLayout><Report /></PublicLayout> },
   {
     path: "/dashboard",
     // The shell owns the top bar, the filings, and the guest session. The index is the starfield.
@@ -72,6 +79,18 @@ export const router = createBrowserRouter([
       { path: "targets", element: <Targets /> },
       { path: "utm", element: <Utm /> },
     ],
+  },
+    ],
+  },
+  // The interstitial the backend redirects to when a short link needs a password or a deep-link hop.
+  // It is outside the sky shell, so the chunk that draws the world is never requested.
+  {
+    path: "/r/:code",
+    element: (
+      <Suspense fallback={null}>
+        <RedirectPage />
+      </Suspense>
+    ),
   },
   // There is no 404 screen either, and a stale bookmark should not be a dead end: an unknown path is
   // treated exactly like `/`, so it lands wherever the visitor belongs.

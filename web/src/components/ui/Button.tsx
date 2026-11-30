@@ -21,9 +21,9 @@ export type ButtonVariant = "primary" | "secondary" | "ghost";
 export type ButtonSize = "sm" | "md";
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-dark",
-  secondary: "border border-line-strong bg-canvas text-body hover:bg-muted-surface hover:text-strong",
-  ghost: "text-muted hover:bg-muted-surface hover:text-strong",
+  primary: "glass-kind-button glass-tone-brand bg-brand/85 text-white hover:bg-brand",
+  secondary: "glass-kind-button glass-tone-glass bg-canvas/90 text-body hover:text-strong",
+  ghost: "text-muted hover:text-strong",
 };
 
 /**

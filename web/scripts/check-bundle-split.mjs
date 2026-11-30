@@ -59,8 +59,55 @@ if (leaked.length > 0) {
 
 const asyncChunk = files(dist).find((file) => !seen.has(file) && readFileSync(file, "utf8").includes(marker));
 if (!asyncChunk) {
-  console.error("check-bundle-split: the dashboard chunk does not contain three");
+  console.error("check-bundle-split: the world chunk does not contain three");
+  process.exit(1);
+}
+
+// /r/:code is its own chunk. Walking that chunk, including the modules it actually imports, must not
+// reach the world. The shell's dynamic import lives on the product routes, not on this one.
+const redirectMarker = "data-redirect-route";
+const redirectFile = files(dist).find((file) => readFileSync(file, "utf8").includes(redirectMarker));
+if (!redirectFile) {
+  console.error("check-bundle-split: the redirect chunk is missing data-redirect-route");
+  process.exit(1);
+}
+
+function walk(start) {
+  const reached = new Set();
+  const queue = [start];
+  while (queue.length > 0) {
+    const file = queue.pop();
+    if (reached.has(file)) continue;
+    reached.add(file);
+    let code;
+    try {
+      code = readFileSync(file, "utf8");
+    } catch {
+      continue;
+    }
+    const text = code.replace(/import\s*\(/g, "dynamic(");
+    const specs = new Set();
+    for (const pattern of [/import\s*["'](\.[^"']+)["']/g, /from\s*["'](\.[^"']+)["']/g, /dynamic\(\s*["'](\.[^"']+)["']/g]) {
+      for (const match of text.matchAll(pattern)) specs.add(match[1]);
+    }
+    for (const spec of specs) queue.push(resolve(dirname(file), spec));
+  }
+  return reached;
+}
+
+const redirectGraph = walk(redirectFile);
+const redirectLeak = [...redirectGraph].filter((file) => {
+  try {
+    return readFileSync(file, "utf8").includes(marker);
+  } catch {
+    return false;
+  }
+});
+if (redirectLeak.length > 0 || redirectGraph.has(asyncChunk)) {
+  console.error("check-bundle-split: /r/:code reaches the three chunk:");
+  for (const file of redirectLeak) console.error(`  ${file}`);
   process.exit(1);
 }
 
 console.log(`check-bundle-split: initial graph has ${seen.size} files, three lives in ${asyncChunk}`);
+console.log(`check-bundle-split: redirect graph has ${redirectGraph.size} files and does not reach three`);

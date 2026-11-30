@@ -12,5 +12,5 @@ import { cn } from "@/lib/utils";
  * dialog), so a page is a set of regions rather than a stack of sheets.
  */
 export function Card({ className, ...rest }: ComponentProps<"div">) {
-  return <div className={cn("rounded-md border border-line bg-canvas", className)} {...rest} />;
+  return <div data-glass-kind="card" className={cn("glass-copy rounded-md border border-line", className)} {...rest} />;
 }

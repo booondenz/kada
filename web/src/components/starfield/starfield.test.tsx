@@ -518,6 +518,10 @@ describe("presentation", () => {
     await waitFor(() => expect(field.getAttribute("data-parallax")).toBe("off"));
     expect(field.getAttribute("data-reduced-motion")).toBe("true");
     expect(field.getAttribute("data-motion-ms")).toBe("0");
+    expect(field.getAttribute("data-drift")).toBe("off");
+    expect(field.getAttribute("data-yaw")).toBe("0.0000");
+    expect(field.getAttribute("data-frameloop")).toBeNull();
+    expect(document.querySelector("[data-webgl-canvas]")?.getAttribute("data-frameloop")).toBe("demand");
   });
 
   it("unmounts the canvas when the document is hidden", async () => {
@@ -530,7 +534,8 @@ describe("presentation", () => {
     });
     renderField();
     await screen.findByRole("button", { name: "A" });
-    expect(document.querySelector("[data-webgl-canvas]")?.getAttribute("data-frameloop")).toBe("demand");
+    expect(document.querySelector("[data-webgl-canvas]")?.getAttribute("data-frameloop")).toBe("always");
+    expect(document.querySelector("[data-starfield]")?.getAttribute("data-drift")).toBe("on");
     hidden = true;
     document.dispatchEvent(new Event("visibilitychange"));
     await waitFor(() => expect(document.querySelector("[data-webgl-canvas]")).toBeNull());
