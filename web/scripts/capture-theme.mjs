@@ -249,15 +249,17 @@ async function main() {
   writeFileSync(join(outDir, "observed.json"), JSON.stringify(report, null, 2));
   console.log(`\n${shots.length} screenshots in web/.theme-shots/`);
 
-  // Light is no longer a product path. A stored light value and a light system preference both stay dark.
+  // Fail loudly if a requested theme did not actually take effect.
+  const expected = { light: "light", dark: "dark" };
   let bad = 0;
   for (const row of report) {
-    if (row.theme !== "dark") {
-      console.log(`MISMATCH ${row.page} asked ${row.requested} but got ${row.theme}; the page must stay dark`);
+    const want = expected[row.requested] ?? row.requested.replace("system:", "");
+    if (row.theme !== want) {
+      console.log(`MISMATCH ${row.page} asked ${row.requested} but got ${row.theme}`);
       bad++;
     }
   }
-  console.log(bad === 0 ? "every page stayed dark" : `${bad} page(s) left the dark theme`);
+  console.log(bad === 0 ? "every requested theme was applied" : `${bad} theme(s) did not apply`);
   process.exitCode = bad === 0 ? 0 : 1;
 }
 

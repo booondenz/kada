@@ -8,35 +8,26 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint",
-    "test": "vitest run",
-    "check:bundle": "node scripts/check-bundle-split.mjs"
+    "test": "vitest run"
   },
   "dependencies": {
-    "@react-three/fiber": "^9.8.2",
     "lucide-react": "^1.24.0",
-    "motion": "^14.14.0",
     "qrcode": "^1.5.4",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-router": "^7.18.4",
     "sonner": "^2.0.7",
-    "swr": "^2.4.2",
-    "three": "^0.187.0"
+    "swr": "^2.4.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/vite": "^4.3.3",
-    "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.13",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.1.1",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.12.0",
-    "happy-dom": "^21.0.4",
     "tailwindcss": "^4",
     "typescript": "^5",
     "typescript-eslint": "^8.70.1",

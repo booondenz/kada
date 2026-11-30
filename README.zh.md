@@ -17,7 +17,7 @@
 - 链接预览、二维码与 CSV 导出
 - 点击分析看板（总览、平台分布、每日趋势、访客明细）
 - 开放 API 令牌
-- 全站是固定深色三维星空：链接首页、管理页、隐私政策和举报页共用同一片天空。短链球体只出现在首页，连线表示它们在同一个文件夹里。没有浅色主题。短链跳转页不加载三维引擎。
+- 明暗两套主题
 
 ## 技术栈
 
@@ -25,7 +25,7 @@
 |-------|------------|
 | 后端 | Go 1.26、Gin、GORM |
 | 存储 | PostgreSQL 16、Redis 7 |
-| 前端 | Vite、React 19、React Router、TypeScript、SWR、Tailwind、React Three Fiber、Motion |
+| 前端 | Vite、React 19、React Router、TypeScript、SWR、Tailwind |
 | 部署 | Docker Compose、Nginx、systemd、GitHub Actions |
 
 ## 架构

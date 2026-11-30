@@ -1,5 +1,7 @@
 import { Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
+import { IcpNotice } from "@/components/IcpNotice";
+import { PublicSecurityNotice } from "@/components/PublicSecurityNotice";
 import { useI18n, useT } from "@/lib/i18n";
 
 /**
@@ -19,18 +21,35 @@ export default function PrivacyPage() {
   const isZh = locale === "zh";
 
   return (
-    <div className="px-2 py-4">
-      <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-brand-ink hover:text-brand">
-        <ArrowLeft className="size-4" />
-        {t("返回首页")}
-      </Link>
+    <div className="min-h-dvh bg-subtle px-4 py-10">
+      <div className="mx-auto max-w-3xl">
+        <Link
+          to="/dashboard"
+          className="inline-flex items-center gap-1.5 text-sm text-brand-ink hover:text-brand"
+        >
+          <ArrowLeft className="size-4" />
+          {t("返回首页")}
+        </Link>
 
-      <article className="mt-6 px-2 sm:px-4">
-        <h1 className="text-2xl font-bold text-strong">{t("隐私政策")}</h1>
-        <p className="mt-2 text-sm text-muted">{t("最近更新：2026 年 1 月")}</p>
+        <article className="mt-6 rounded-xl border border-line bg-canvas p-6 shadow-sm sm:p-8">
+          <h1 className="text-2xl font-bold text-strong">{t("隐私政策")}</h1>
+          <p className="mt-2 text-sm text-muted">{t("最近更新：2026 年 1 月")}</p>
 
-        {isZh ? <ChinesePolicy /> : <EnglishPolicy />}
-      </article>
+          {isZh ? <ChinesePolicy /> : <EnglishPolicy />}
+        </article>
+
+        {/* The same number the homepage carries: this page is the other one a visitor reaches without an
+            account, and a policy that states who operates the site should say which filing it runs under. */}
+        <div className="mt-6 text-center">
+          <IcpNotice className="text-xs text-muted hover:text-brand" />
+          <span className="mx-2 text-xs text-faint">·</span>
+          <PublicSecurityNotice className="text-xs text-muted hover:text-brand" />
+          <span className="mx-2 text-xs text-faint">·</span>
+          <Link to="/report" className="text-xs text-muted hover:text-brand">
+            {t("举报")}
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

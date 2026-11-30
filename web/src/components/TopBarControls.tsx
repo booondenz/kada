@@ -1,5 +1,6 @@
 import { GitHubLink } from "./GitHubLink";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { ThemeToggle } from "./ThemeToggle";
 import { TOP_BAR_CAPSULE_OVERHANG, TOP_BAR_CONTROLS_PINNED } from "./topBar";
 
 /**
@@ -23,6 +24,7 @@ import { TOP_BAR_CAPSULE_OVERHANG, TOP_BAR_CONTROLS_PINNED } from "./topBar";
 export function TopBarControls({ pinned = false }: { pinned?: boolean }) {
   const controls = (
     <div className="flex items-center gap-2">
+      <ThemeToggle />
       <GitHubLink />
       <LanguageSwitcher className={TOP_BAR_CAPSULE_OVERHANG} />
     </div>

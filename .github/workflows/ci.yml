@@ -148,10 +148,6 @@ jobs:
           VITE_API_URL: "same-origin"
         run: npm run build
 
-      - name: Check the 3D starfield stays out of the initial bundle
-        working-directory: web
-        run: npm run check:bundle
-
       # Packed here rather than in the deploy job, so the deploy job gets the bundle instead of building
       # the same commit a second time. The bundle is plain files: nginx serves them from a directory.
       - name: Package the web app for the host

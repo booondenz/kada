@@ -14,7 +14,7 @@ export default function RedirectPage() {
   }, [code]);
 
   return (
-    <div data-redirect-route="" className="flex min-h-screen items-center justify-center bg-subtle text-strong">
+    <div className="flex min-h-screen items-center justify-center bg-gray-50">
       <div className="text-center">
         <div className="animate-spin text-4xl mb-4">⏳</div>
         <p className="text-muted">{t("正在跳转...")}</p>
