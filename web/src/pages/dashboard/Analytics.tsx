@@ -117,6 +117,10 @@ export default function AnalyticsPage() {
     <div>
       <h1 className="text-2xl font-bold text-strong">{t("数据统计")}</h1>
       <p className="mt-1 text-sm text-muted">{t("链接点击数据和概览")}</p>
+      <p className="mt-3 flex gap-4 text-sm">
+        <Link to="/dashboard/events" className="text-link">{t("事件")}</Link>
+        <Link to="/dashboard/customers" className="text-link">{t("客户")}</Link>
+      </p>
     </div>
   );
 

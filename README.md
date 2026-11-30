@@ -19,7 +19,7 @@ The backend is written in Go, the frontend is a Vite single-page app served as s
 - Link preview, QR codes, and CSV export
 - Click analytics dashboard (overview, platform breakdown, daily trend, visitor detail)
 - Open API tokens
-- Light and dark themes
+- A fixed dark starfield for the link home. Short links are orbs; a line means they share a folder. There is no light theme.
 
 ## Tech stack
 

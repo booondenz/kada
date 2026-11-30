@@ -116,6 +116,20 @@ check(
   !/@media\s*\(prefers-color-scheme:\s*dark\)/.test(out),
   "the variant must be attribute-driven only"
 );
+check(
+  "the unset theme is already dark",
+  /--color-canvas:\s*#232324/.test(out) && !/--color-canvas:\s*#ffffff/.test(out),
+  "a missing data-theme must not fall back to a white canvas"
+);
+check(
+  "light is not a product theme",
+  !/\[data-theme=["']?light["']?\]/.test(out),
+  "there is no light theme to switch to"
+);
+check(
+  "color-scheme is dark in the compiled CSS",
+  /color-scheme:\s*dark/.test(out)
+);
 
 let failures = 0;
 for (const c of checks) {

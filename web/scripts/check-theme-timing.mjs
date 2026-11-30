@@ -66,9 +66,12 @@ async function main() {
   await send("Page.enable");
   await send("Runtime.enable");
 
-  // Dark browser preference, no stored choice: the theme must come from the media query alone.
+  // A light system preference and a stored light value must both be ignored. The first paint is dark.
   await send("Emulation.setEmulatedMedia", {
-    features: [{ name: "prefers-color-scheme", value: "dark" }],
+    features: [{ name: "prefers-color-scheme", value: "light" }],
+  });
+  await send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `try { localStorage.setItem("kada.theme", "light"); } catch (e) {}`,
   });
 
   // Record the lifecycle, then navigate into a document that already has the recorder installed.
@@ -128,7 +131,7 @@ async function main() {
   const domReady = timing.events.find(([n]) => n.startsWith("readystate:interactive"));
 
   if (state.theme !== "dark") {
-    console.log(`\nFAIL  expected data-theme=dark from the browser preference, got ${state.theme}`);
+    console.log(`\nFAIL  expected data-theme=dark regardless of preference or kada.theme, got ${state.theme}`);
     process.exitCode = 1;
   } else if (!set) {
     console.log("\nFAIL  the recorder never saw data-theme change");

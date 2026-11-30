@@ -15,14 +15,15 @@ npm run lint     # eslint
 |---|---|
 | `src/router.tsx` | The route table - the only place that says which URLs exist |
 | `src/pages/` | One file per route |
-| `src/components/` | The shell (sidebar, top bar, language capsule, theme toggle) and shared pieces |
+| `src/components/` | The shell (top bar, filings, starfield) and shared pieces |
 | `src/lib/` | API client, auth, i18n dictionary, theme, and the pure helpers the tests cover |
 | `src/globals.css` | Tailwind entry point and the theme tokens |
 | `index.html` | The document shell |
 
 The theme script is injected into `index.html` at build time by `vite.config.ts`, from the one
-implementation in `src/lib/theme/bootstrap.ts`: it has to run before the first frame, which a component
-rendered by React cannot do.
+implementation in `src/lib/theme/bootstrap.ts`. It forces `data-theme="dark"` before the first frame and
+does not read a stored theme or the system preference. `index.html` already carries `data-theme="dark"`
+and `color-scheme: dark`, so the first paint is dark even before that script runs.
 
 The package declares `"type": "module"` because it is one end to end: the config, that bootstrap script and
 every source file are ESM. Without the line Node loads the config as CommonJS while it is written as ESM,
