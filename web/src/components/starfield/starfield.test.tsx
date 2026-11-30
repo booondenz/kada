@@ -74,29 +74,29 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  linksAPI.list.mockResolvedValue({ links: [], total_count: 0, page: 1, page_size: 100 });
-  foldersAPI.list.mockResolvedValue({ folders: [] });
-  tagsAPI.list.mockResolvedValue({ tags: [] });
-  domainsAPI.list.mockResolvedValue({ domains: [] });
-  utmAPI.list.mockResolvedValue({ templates: [] });
-  linksAPI.preview.mockRejectedValue(new Error("preview down"));
-  linksAPI.update.mockResolvedValue({ link: {} });
-  linksAPI.delete.mockResolvedValue({});
-  foldersAPI.create.mockResolvedValue({ folder: { id: 50, name: "未命名分组" } });
-  foldersAPI.delete.mockResolvedValue({});
-  foldersAPI.update.mockResolvedValue({ folder: { id: 9, name: "北" } });
+  vi.mocked(linksAPI.list).mockResolvedValue({ links: [], total_count: 0, page: 1, page_size: 100 });
+  vi.mocked(foldersAPI.list).mockResolvedValue({ folders: [] });
+  vi.mocked(tagsAPI.list).mockResolvedValue({ tags: [] });
+  vi.mocked(domainsAPI.list).mockResolvedValue({ domains: [] });
+  vi.mocked(utmAPI.list).mockResolvedValue({ templates: [] });
+  vi.mocked(linksAPI.preview).mockRejectedValue(new Error("preview down"));
+  vi.mocked(linksAPI.update).mockResolvedValue({ link: {} });
+  vi.mocked(linksAPI.delete).mockResolvedValue({});
+  vi.mocked(foldersAPI.create).mockResolvedValue({ folder: { id: 50, name: "未命名分组" } });
+  vi.mocked(foldersAPI.delete).mockResolvedValue({});
+  vi.mocked(foldersAPI.update).mockResolvedValue({ folder: { id: 9, name: "北" } });
 });
 
 describe("starfield states", () => {
   it("shows a loading indicator instead of an empty list", async () => {
-    linksAPI.list.mockReturnValue(new Promise(() => {}));
+    vi.mocked(linksAPI.list).mockReturnValue(new Promise(() => {}));
     renderField();
     expect(await screen.findByText("加载中...")).toBeTruthy();
     expect(screen.queryByText("还没有链接")).toBeNull();
   });
 
   it("shows a retryable failure instead of an empty list", async () => {
-    linksAPI.list.mockRejectedValue(new Error("offline"));
+    vi.mocked(linksAPI.list).mockRejectedValue(new Error("offline"));
     renderField();
     expect(await screen.findByText("加载失败，请检查网络后重试。")).toBeTruthy();
     expect(screen.getByRole("button", { name: "重新加载" })).toBeTruthy();
@@ -117,7 +117,7 @@ describe("starfield states", () => {
   });
 
   it("adds the created orb immediately and keeps it when preview fails", async () => {
-    linksAPI.create.mockResolvedValue({
+    vi.mocked(linksAPI.create).mockResolvedValue({
       link: link({ id: 9, title: "Example", original_url: "https://example.com/docs", short_code: "ex" }),
     });
     renderField();
@@ -131,7 +131,7 @@ describe("starfield states", () => {
   });
 
   it("keeps the typed URL when creation is rate limited", async () => {
-    linksAPI.create.mockRejectedValue(new ApiError("limited", 429, "30"));
+    vi.mocked(linksAPI.create).mockRejectedValue(new ApiError("limited", 429, "30"));
     renderField();
     const input = await screen.findByLabelText("目标 URL");
     fireEvent.change(input, { target: { value: "https://example.com/stay" } });
@@ -145,7 +145,7 @@ describe("starfield states", () => {
     const rows = Array.from({ length: 100 }, (_, index) =>
       link({ id: index + 1, title: `L${index + 1}`, short_code: `c${index + 1}`, original_url: `https://example.com/${index}` }),
     );
-    linksAPI.list.mockResolvedValue({ links: rows, total_count: 140, page: 1, page_size: 100 });
+    vi.mocked(linksAPI.list).mockResolvedValue({ links: rows, total_count: 140, page: 1, page_size: 100 });
     renderField();
     await screen.findByRole("button", { name: "L1" });
     expect(orbs()).toHaveLength(100);
@@ -155,7 +155,7 @@ describe("starfield states", () => {
 
 describe("starfield orbs", () => {
   it("keeps background stars out of the tab order and only joins short-link orbs", async () => {
-    linksAPI.list.mockResolvedValue({
+    vi.mocked(linksAPI.list).mockResolvedValue({
       links: [
         link({ id: 1, title: "A", folder_id: 9 }),
         link({ id: 2, title: "B", folder_id: 9 }),
@@ -163,7 +163,7 @@ describe("starfield orbs", () => {
       ],
       total_count: 3,
     });
-    foldersAPI.list.mockResolvedValue({ folders: [{ id: 9, name: "北", link_count: 2 }] });
+    vi.mocked(foldersAPI.list).mockResolvedValue({ folders: [{ id: 9, name: "北", link_count: 2 }] });
     renderField();
     await screen.findByRole("button", { name: "A" });
     const stars = document.querySelector("[data-stars]");
@@ -179,7 +179,7 @@ describe("starfield orbs", () => {
   });
 
   it("marks a file link with a file glyph instead of a site icon", async () => {
-    linksAPI.list.mockResolvedValue({
+    vi.mocked(linksAPI.list).mockResolvedValue({
       links: [link({ id: 4, title: "Notes", upload_id: 12, original_url: "https://kada.click/f/12" })],
       total_count: 1,
     });
@@ -191,7 +191,7 @@ describe("starfield orbs", () => {
   });
 
   it("keeps a taken-down orb and names the status in words", async () => {
-    linksAPI.list.mockResolvedValue({
+    vi.mocked(linksAPI.list).mockResolvedValue({
       links: [link({ id: 5, title: "Stopped", blocked_at: "2026-01-01T00:00:00Z" })],
       total_count: 1,
     });
@@ -203,7 +203,7 @@ describe("starfield orbs", () => {
   });
 
   it("opens from the keyboard and sends the click count to that link's analytics", async () => {
-    linksAPI.list.mockResolvedValue({
+    vi.mocked(linksAPI.list).mockResolvedValue({
       links: [link({ id: 8, title: "Docs", click_count: 4, short_url: "https://kada.click/r/docs" })],
       total_count: 1,
     });
@@ -218,14 +218,14 @@ describe("starfield orbs", () => {
   });
 
   it("dims a search miss and still draws the group line", async () => {
-    linksAPI.list.mockResolvedValue({
+    vi.mocked(linksAPI.list).mockResolvedValue({
       links: [
         link({ id: 1, title: "Alpha", folder_id: 9 }),
         link({ id: 2, title: "Beta", folder_id: 9 }),
       ],
       total_count: 2,
     });
-    foldersAPI.list.mockResolvedValue({ folders: [{ id: 9, name: "北", link_count: 2 }] });
+    vi.mocked(foldersAPI.list).mockResolvedValue({ folders: [{ id: 9, name: "北", link_count: 2 }] });
     renderField();
     await screen.findByRole("button", { name: "Alpha" });
     fireEvent.change(screen.getByLabelText("搜索短链"), { target: { value: "alpha" } });
@@ -238,11 +238,11 @@ describe("starfield orbs", () => {
   });
 
   it("explains a group that is only partly on the canvas and can filter to it", async () => {
-    linksAPI.list.mockResolvedValue({
+    vi.mocked(linksAPI.list).mockResolvedValue({
       links: [link({ id: 1, title: "Only", folder_id: 9 })],
       total_count: 1,
     });
-    foldersAPI.list.mockResolvedValue({ folders: [{ id: 9, name: "北", link_count: 4 }] });
+    vi.mocked(foldersAPI.list).mockResolvedValue({ folders: [{ id: 9, name: "北", link_count: 4 }] });
     renderField();
     await screen.findByRole("button", { name: "Only" });
     expect(document.querySelectorAll("[data-constellation] line")).toHaveLength(0);
@@ -252,7 +252,7 @@ describe("starfield orbs", () => {
   });
 
   it("asks the tag filter of the server and still lines up only folder mates", async () => {
-    linksAPI.list.mockImplementation(async (_token: string, _page: number, _size: number, _search: string, _folder: number, tagId: number) => {
+    vi.mocked(linksAPI.list).mockImplementation(async (_token?: string, _page?: number, _size?: number, _search?: string, _folder?: number, tagId?: number) => {
       if (tagId === 3) {
         return {
           links: [
@@ -265,13 +265,13 @@ describe("starfield orbs", () => {
       }
       return { links: [], total_count: 0 };
     });
-    foldersAPI.list.mockResolvedValue({
+    vi.mocked(foldersAPI.list).mockResolvedValue({
       folders: [
         { id: 9, name: "北", link_count: 2 },
         { id: 8, name: "南", link_count: 1 },
       ],
     });
-    tagsAPI.list.mockResolvedValue({ tags: [{ id: 3, name: "新闻" }] });
+    vi.mocked(tagsAPI.list).mockResolvedValue({ tags: [{ id: 3, name: "新闻" }] });
     renderField();
     await screen.findByLabelText("筛选标签");
     fireEvent.change(screen.getByLabelText("筛选标签"), { target: { value: "3" } });
@@ -294,7 +294,7 @@ describe("grouping gestures", () => {
   }
 
   it("does not group a movement of 8px or less", async () => {
-    linksAPI.list.mockResolvedValue({
+    vi.mocked(linksAPI.list).mockResolvedValue({
       links: [link({ id: 1, title: "A" }), link({ id: 2, title: "B" })],
       total_count: 2,
     });
@@ -310,7 +310,7 @@ describe("grouping gestures", () => {
   });
 
   it("creates 未命名分组 when two ungrouped orbs are dropped together", async () => {
-    linksAPI.list.mockResolvedValue({
+    vi.mocked(linksAPI.list).mockResolvedValue({
       links: [link({ id: 1, title: "A" }), link({ id: 2, title: "B" })],
       total_count: 2,
     });
@@ -323,7 +323,7 @@ describe("grouping gestures", () => {
   });
 
   it("joins a third orb when it is dropped on an existing group", async () => {
-    linksAPI.list.mockResolvedValue({
+    vi.mocked(linksAPI.list).mockResolvedValue({
       links: [
         link({ id: 1, title: "A", folder_id: 9 }),
         link({ id: 2, title: "B", folder_id: 9 }),
@@ -331,7 +331,7 @@ describe("grouping gestures", () => {
       ],
       total_count: 3,
     });
-    foldersAPI.list.mockResolvedValue({ folders: [{ id: 9, name: "北", link_count: 2 }] });
+    vi.mocked(foldersAPI.list).mockResolvedValue({ folders: [{ id: 9, name: "北", link_count: 2 }] });
     renderField();
     await drag("C", "A");
     await waitFor(() => expect(linksAPI.update).toHaveBeenCalledWith("tok", 3, { folder_id: 9 }));
@@ -339,14 +339,14 @@ describe("grouping gestures", () => {
   });
 
   it("patches folder_id 0 when a grouped orb is dragged to empty space", async () => {
-    linksAPI.list.mockResolvedValue({
+    vi.mocked(linksAPI.list).mockResolvedValue({
       links: [
         link({ id: 1, title: "A", folder_id: 9 }),
         link({ id: 2, title: "B", folder_id: 9 }),
       ],
       total_count: 2,
     });
-    foldersAPI.list
+    vi.mocked(foldersAPI.list)
       .mockResolvedValueOnce({ folders: [{ id: 9, name: "北", link_count: 2 }] })
       .mockResolvedValue({ folders: [{ id: 9, name: "北", link_count: 3 }] });
     renderField();
@@ -361,14 +361,14 @@ describe("grouping gestures", () => {
   });
 
   it("matches the expand-layer leave, dissolve, join, and rename actions", async () => {
-    linksAPI.list.mockResolvedValue({
+    vi.mocked(linksAPI.list).mockResolvedValue({
       links: [
         link({ id: 1, title: "A", folder_id: 9 }),
         link({ id: 2, title: "B", folder_id: 9 }),
       ],
       total_count: 2,
     });
-    foldersAPI.list.mockResolvedValue({
+    vi.mocked(foldersAPI.list).mockResolvedValue({
       folders: [
         { id: 9, name: "北", link_count: 2 },
         { id: 4, name: "南", link_count: 2 },
@@ -397,11 +397,11 @@ describe("grouping gestures", () => {
   });
 
   it("announces keyboard move mode and can leave a group without a pointer", async () => {
-    linksAPI.list.mockResolvedValue({
+    vi.mocked(linksAPI.list).mockResolvedValue({
       links: [link({ id: 1, title: "A", folder_id: 9 }), link({ id: 2, title: "B", folder_id: 9 })],
       total_count: 2,
     });
-    foldersAPI.list.mockResolvedValue({ folders: [{ id: 9, name: "北", link_count: 2 }] });
+    vi.mocked(foldersAPI.list).mockResolvedValue({ folders: [{ id: 9, name: "北", link_count: 2 }] });
     renderField();
     fireEvent.keyDown(await screen.findByRole("button", { name: "A" }), { key: "Enter" });
     fireEvent.click(await screen.findByRole("button", { name: "移动" }));
@@ -412,7 +412,7 @@ describe("grouping gestures", () => {
   });
 
   it("picks an orb up after a long press on touch", async () => {
-    linksAPI.list.mockResolvedValue({
+    vi.mocked(linksAPI.list).mockResolvedValue({
       links: [link({ id: 1, title: "A" })],
       total_count: 1,
     });
@@ -430,11 +430,11 @@ describe("grouping gestures", () => {
       link({ id: 4, title: "D", folder_id: 4 }),
       link({ id: 5, title: "E", folder_id: 4 }),
     ];
-    linksAPI.list.mockImplementation(async (_token: string, _page: number, _size: number, _search: string, folderId: number) => {
+    vi.mocked(linksAPI.list).mockImplementation(async (_token?: string, _page?: number, _size?: number, _search?: string, folderId?: number) => {
       if (folderId === 4) return { links: [{ id: 4 }, { id: 5 }], total_count: 2 };
       return { links: rows, total_count: 4 };
     });
-    foldersAPI.list.mockResolvedValue({
+    vi.mocked(foldersAPI.list).mockResolvedValue({
       folders: [
         { id: 9, name: "北", link_count: 2 },
         { id: 4, name: "南", link_count: 2 },

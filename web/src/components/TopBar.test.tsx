@@ -77,14 +77,14 @@ describe("top bar", () => {
 
   it("shows moderation only when the secret probe is not a 403", async () => {
     localStorage.setItem("kada_admin_secret", "secret");
-    adminAPI.reports.mockRejectedValue(new ApiError("no", 403, null));
+    vi.mocked(adminAPI.reports).mockRejectedValue(new ApiError("no", 403, null));
     const hidden = renderBar();
     fireEvent.click(screen.getByRole("button", { name: "更多" }));
     expect(await screen.findByRole("menuitem", { name: "导出 CSV" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "运营" })).toBeNull();
     hidden.unmount();
 
-    adminAPI.reports.mockResolvedValue({ reports: [] });
+    vi.mocked(adminAPI.reports).mockResolvedValue({ reports: [] });
     renderBar();
     fireEvent.click(screen.getByRole("button", { name: "更多" }));
     expect((await screen.findByRole("menuitem", { name: "运营" })).getAttribute("href")).toBe("/dashboard/moderation");
@@ -94,9 +94,9 @@ describe("top bar", () => {
 describe("analytics reaches events and customers", () => {
   it("links the overview to both pages", async () => {
     const { analyticsAPI } = await import("@/lib/api");
-    analyticsAPI.overview.mockResolvedValue({ total_links: 0, total_clicks: 0 });
-    analyticsAPI.platforms.mockResolvedValue({ platforms: [] });
-    analyticsAPI.daily.mockResolvedValue({ daily: [] });
+    vi.mocked(analyticsAPI.overview).mockResolvedValue({ total_links: 0, total_clicks: 0 });
+    vi.mocked(analyticsAPI.platforms).mockResolvedValue({ platforms: [] });
+    vi.mocked(analyticsAPI.daily).mockResolvedValue({ daily: [] });
     render(
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <I18nProvider>
