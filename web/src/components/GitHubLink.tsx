@@ -1,6 +1,4 @@
-import { motion } from "motion/react";
 import { useT } from "@/lib/i18n";
-import { motionDurationMs, usePrefersReducedMotion } from "@/lib/starfield/motion";
 
 /**
  * The project's own remote, as `git remote -v` prints it. Written down once here so the bar cannot end up
@@ -25,23 +23,20 @@ const REPO_URL = "https://github.com/booondenz/kada";
  */
 export function GitHubLink({ labeled = false }: { labeled?: boolean }) {
   const t = useT();
-  const reduced = usePrefersReducedMotion();
   const label = t("GitHub");
 
   return (
-    <motion.a
+    <a
       href={REPO_URL}
       target="_blank"
       rel="noreferrer noopener"
       aria-label={label}
       title={label}
-      whileHover={reduced ? undefined : { y: -1 }}
-      transition={{ duration: motionDurationMs(reduced) / 1000 }}
-      className="inline-flex items-center gap-1.5 rounded-lg p-2 text-sm text-muted hover:bg-muted-surface hover:text-strong"
+      className="inline-flex items-center gap-1.5 rounded-lg p-2 text-sm text-muted transition-colors hover:bg-muted-surface hover:text-strong"
     >
       <GitHubMark />
       {labeled ? <span>{label}</span> : null}
-    </motion.a>
+    </a>
   );
 }
 

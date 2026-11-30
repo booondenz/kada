@@ -19,7 +19,7 @@ The backend is written in Go, the frontend is a Vite single-page app served as s
 - Link preview, QR codes, and CSV export
 - Click analytics dashboard (overview, platform breakdown, daily trend, visitor detail)
 - Open API tokens
-- A fixed dark 3D starfield for the link home. Short links are lit orbs; a line means they share a folder. There is no light theme.
+- A fixed dark starfield for the link home. Short links are orbs; a line means they share a folder. There is no light theme.
 
 ## Tech stack
 
@@ -27,7 +27,7 @@ The backend is written in Go, the frontend is a Vite single-page app served as s
 |-------|------------|
 | Backend | Go 1.26, Gin, GORM |
 | Storage | PostgreSQL 16, Redis 7 |
-| Frontend | Vite, React 19, React Router, TypeScript, SWR, Tailwind, React Three Fiber, Motion |
+| Frontend | Vite, React 19, React Router, TypeScript, SWR, Tailwind |
 | Deployment | Docker Compose, Nginx, systemd, GitHub Actions |
 
 ## Architecture

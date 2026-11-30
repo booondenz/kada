@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
 import { Link } from "react-router";
 import { FileText } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { buttonClass } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
 import { linkLabel, linkPresence, type LinkPresence, type StarLink } from "@/lib/starfield/model";
-import { motionDurationMs, usePrefersReducedMotion } from "@/lib/starfield/motion";
 import { orbMark } from "@/lib/starfield/favicon";
 
 const STATUS_KEY: Record<Exclude<LinkPresence, "active">, string> = {
@@ -87,7 +85,6 @@ export function OrbPanel({
   onSave,
   onMove,
   onArmDrag,
-  closing = false,
 }: {
   link: StarLink;
   groupName: string | null;
@@ -103,10 +100,8 @@ export function OrbPanel({
   onSave: (title: string, url: string) => void;
   onMove: () => void;
   onArmDrag: (event: React.PointerEvent<HTMLButtonElement>) => void;
-  closing?: boolean;
 }) {
   const t = useT();
-  const reduced = usePrefersReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(link.title);
@@ -169,16 +164,13 @@ export function OrbPanel({
   const choices = folders.filter((folder) => folder.id !== link.folder_id);
 
   return (
-    <motion.div
+    <div
       ref={panelRef}
       role="region"
       aria-label={linkLabel(link)}
       data-expand=""
       onKeyDown={onKeyDown}
-      initial={reduced ? { x: "-50%", y: 0 } : { opacity: 0, x: "-50%", y: 8 }}
-      animate={{ opacity: closing ? 0 : 1, x: "-50%", y: closing ? 6 : 0 }}
-      transition={{ duration: motionDurationMs(reduced) / 1000, ease: "easeOut" }}
-      className={`glass absolute left-1/2 top-full z-30 mt-2 w-72 rounded-xl p-3 text-left ${closing ? "pointer-events-none" : ""}`}
+      className="glass absolute left-1/2 top-full z-30 mt-2 w-72 -translate-x-1/2 rounded-xl p-3 text-left"
     >
       <p className="truncate text-sm font-medium text-strong">{linkLabel(link)}</p>
       <p className="mt-1 truncate text-xs text-muted">{link.short_url}</p>
@@ -327,6 +319,6 @@ export function OrbPanel({
           </a>
         </div>
       ) : null}
-    </motion.div>
+    </div>
   );
 }

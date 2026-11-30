@@ -458,10 +458,8 @@ stat tiles, and the two shared nothing but a colour. What the pages are held to 
 - **A fixed type scale** - 12 / 14 / 16 / 20 / 30-36, weights 400/500/600. No `font-black`, no
   `tracking-[0.5em]`: a heading is told apart by size, not by an effect applied to one.
 - **Fixed heights on controls** (`h-8`, `h-9`) rather than `py-*`, so a row of them lines up.
-- **Motion only for state**: a colour or a transform that says what just happened, over 150-200ms. The
-  dashboard camera may slide a few pixels toward the pointer, and it stops when the pointer leaves or the
-  reader is on the keyboard. It does not drift on its own. `prefers-reduced-motion` snaps that slide and
-  the Motion transitions (the bar, the create card, the expand layer, More) to the next pose. Nothing loops.
+- **Motion only for state**: a colour or a transform that says what just happened, over 150-200ms. No
+  parallax, no bars that grow on arrival, nothing that runs on its own.
 - **One place per control.** `web/src/components/ui/` holds `Button`, `Card`, `PageHeader` and `Field`;
   twelve dashboard pages each writing their own card is how the drift started. `ui/ui.test.tsx` asserts
   the rules above - no shadow on a card, the one radius, heights rather than padding - so a later "make
@@ -471,10 +469,7 @@ stat tiles, and the two shared nothing but a colour. What the pages are held to 
   `router.tsx` imports every page statically, so the three.js scene that used to sit behind the front page
   was in the **initial** bundle of every route, and a visitor to `/login` downloaded a 3D engine to look at
   a form. Removing them removed the engine, two routes, and the screens that existed to describe the
-  product instead of being it. The dashboard starfield is three.js again, but only as a dynamic import
-  from `/dashboard` (`web/src/components/starfield/scene/load.ts`). `npm run check:bundle` fails the build
-  if that chunk is pulled into the initial graph. Do not statically import `three` or
-  `@react-three/fiber` from a page, the shell, or `router.tsx`.
+  product instead of being it.
 
 The dashboard pages are being moved onto these primitives one at a time; until a page is moved it still
 carries its own markup, which is the drift the list above exists to end.
@@ -1466,7 +1461,6 @@ A few checks cannot be expressed as a unit test, so they live in `web/scripts/` 
 |---|---|
 | `node scripts/check-theme-css.mjs` | The theme tokens compile, and brand/status colours are still fixed |
 | `node scripts/check-theme-timing.mjs` | The theme is applied before the first frame, so there is no flash |
-| `npm run check:bundle` | After `npm run build`: `three` is in the dashboard chunk, not the initial graph |
 | `node scripts/capture-theme.mjs` | Screenshots every route in both themes into `web/.theme-shots/` |
 
 The last two drive a running dev server through Edge, so they need both, and on Windows they must run

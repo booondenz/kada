@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { motion } from "motion/react";
 import useSWR from "swr";
 import { domainsAPI, linksAPI, tagsAPI, uploadsAPI, utmAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { buttonClass } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
 import { useT } from "@/lib/i18n";
-import { motionDurationMs, useHeldFlag, usePrefersReducedMotion } from "@/lib/starfield/motion";
 
 export interface CreateDraft {
   original_url: string;
@@ -69,8 +67,6 @@ export function CreateCard({
   cardRef: RefObject<HTMLDivElement | null>;
 }) {
   const t = useT();
-  const reduced = usePrefersReducedMotion();
-  const duration = motionDurationMs(reduced) / 1000;
   const token = getToken();
   const [url, setUrl] = useState("");
   const [title, setTitle] = useState("");
@@ -84,7 +80,6 @@ export function CreateCard({
   const [uploadId, setUploadId] = useState<number | null>(null);
   const [uploadName, setUploadName] = useState("");
   const [more, setMore] = useState(false);
-  const extras = useHeldFlag(more, motionDurationMs(reduced));
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -164,14 +159,7 @@ export function CreateCard({
   };
 
   return (
-    <motion.div
-      ref={cardRef}
-      initial={reduced ? { x: "-50%", y: "-50%" } : { opacity: 0, x: "-50%", y: "calc(-50% + 12px)" }}
-      animate={{ opacity: 1, x: "-50%", y: "-50%" }}
-      whileHover={reduced ? undefined : { y: "calc(-50% - 2px)" }}
-      transition={{ duration, ease: "easeOut" }}
-      className="glass absolute left-1/2 top-1/2 z-20 w-[min(28rem,calc(100%-2rem))] rounded-2xl p-4"
-    >
+    <div ref={cardRef} className="glass absolute left-1/2 top-1/2 z-20 w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl p-4">
       <form onSubmit={(event) => void submit(event)} className="space-y-3">
         <label className="block text-sm font-medium text-strong" htmlFor="starfield-url">
           {t("目标 URL")}
@@ -226,13 +214,8 @@ export function CreateCard({
         </div>
         {uploadError ? <p className="text-sm text-danger">{uploadError}</p> : null}
 
-        {extras.shown ? (
-          <motion.div
-            initial={reduced ? false : { opacity: 0, height: 0 }}
-            animate={{ opacity: extras.closing ? 0 : 1, height: extras.closing ? 0 : "auto" }}
-            transition={{ duration, ease: "easeOut" }}
-            className="space-y-3 overflow-hidden border-t border-line pt-3"
-          >
+        {more ? (
+          <div className="space-y-3 border-t border-line pt-3">
             <label className="block text-xs text-muted">
               {t("标题")}
               <input
@@ -308,7 +291,7 @@ export function CreateCard({
                 ))}
               </fieldset>
             ) : null}
-          </motion.div>
+          </div>
         ) : null}
 
         <div className="grid gap-2 sm:grid-cols-3">
@@ -346,6 +329,6 @@ export function CreateCard({
           </select>
         </div>
       </form>
-    </motion.div>
+    </div>
   );
 }

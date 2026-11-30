@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
+import { defineConfig } from "vite";
 
 // The extension is explicit on purpose. Node's own ESM loader - the one Vite switches the config to when
 // `configLoader: native` becomes the default - does not do bundler-style extension resolution, so
@@ -60,9 +60,6 @@ export default defineConfig({
   },
   preview: {
     proxy: apiProxy,
-  },
-  test: {
-    setupFiles: ["./src/test-setup.ts"],
   },
   build: {
     outDir: "dist",
