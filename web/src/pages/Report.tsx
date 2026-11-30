@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
-import { IcpNotice } from "@/components/IcpNotice";
 import { buttonClass } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
 import { reportsAPI } from "@/lib/api";
@@ -76,14 +75,14 @@ export default function ReportPage() {
   };
 
   return (
-    <div className="min-h-screen bg-subtle px-4 py-10">
-      <div className="mx-auto max-w-lg">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-brand-ink">
+    <div className="px-2 py-4">
+      <div>
+        <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-brand-ink">
           <ArrowLeft className="size-4" />
           {t("返回首页")}
         </Link>
 
-        <div className="mt-6 rounded-xl border border-line bg-canvas p-6 sm:p-8">
+        <div data-glass-kind="card" className="mt-6 px-2 sm:px-4">
           <h1 className="text-xl font-bold text-strong">{t("举报链接")}</h1>
           <p className="mt-2 text-sm text-muted">
             {t("如果你打开的短链接指向违规内容，请告诉我们。我们会在 24 小时内核查。")}
@@ -165,10 +164,6 @@ export default function ReportPage() {
               </button>
             </form>
           )}
-        </div>
-
-        <div className="mt-6 text-center">
-          <IcpNotice className="text-xs text-muted hover:text-brand" />
         </div>
       </div>
     </div>

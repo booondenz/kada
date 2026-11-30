@@ -55,7 +55,8 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
     <div
       role="group"
       aria-label={t("语言")}
-      className={`relative inline-grid grid-cols-2 items-center rounded-full border border-line bg-muted-surface p-0.5 ${className}`}
+      data-glass-kind="topbar"
+      className={`glass-copy relative inline-grid grid-cols-2 items-center rounded-full p-0.5 ${className}`}
     >
       {/* Half the track minus one padding step per side, so the thumb is flush at either end. */}
       <motion.span

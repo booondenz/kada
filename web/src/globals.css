@@ -179,6 +179,11 @@ html {
   color-scheme: dark;
 }
 
+.glass-copy {
+  background: color-mix(in srgb, var(--color-canvas) 92%, transparent);
+  border-radius: inherit;
+}
+
 .glass {
   background: color-mix(in srgb, var(--color-canvas) 82%, transparent);
   backdrop-filter: blur(18px);

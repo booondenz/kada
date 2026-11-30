@@ -57,51 +57,46 @@ export function TopBar() {
     }
   };
 
-  const item = "rounded-lg px-2.5 py-1.5 text-sm text-body hover:bg-muted-surface hover:text-strong";
-  const hover = reduced ? undefined : { y: -1 };
+  const item = "glass-copy rounded-lg px-2.5 py-1.5 text-sm text-body hover:text-strong";
 
   return (
     <motion.header
       initial={reduced ? false : { opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration, ease: "easeOut" }}
-      className="glass relative z-40 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line px-3 sm:px-4"
+      className="relative z-40 flex h-14 shrink-0 items-center justify-between gap-3 bg-transparent px-3 sm:px-4"
     >
-      <Link to="/dashboard" className="shrink-0 font-semibold text-strong">
+      <Link to="/dashboard" data-glass-kind="topbar" className="glass-copy shrink-0 rounded-lg px-2.5 py-1.5 font-semibold text-strong">
         Kada
       </Link>
       <nav aria-label={t("主导航")} className="flex flex-wrap items-center justify-end gap-1">
         <GitHubLink labeled />
-        <motion.div whileHover={hover} transition={{ duration }}>
-          <Link to="/dashboard/domains" className={item}>
-            {t("域名")}
-          </Link>
-        </motion.div>
-        <motion.div whileHover={hover} transition={{ duration }}>
-          <Link to="/dashboard/api" className={item}>
-            {t("API")}
-          </Link>
-        </motion.div>
+        <Link to="/dashboard/domains" data-glass-kind="topbar" className={item}>
+          {t("域名")}
+        </Link>
+        <Link to="/dashboard/api" data-glass-kind="topbar" className={item}>
+          {t("API")}
+        </Link>
         <LanguageSwitcher />
-        <motion.button
+        <button
           type="button"
           aria-expanded={open}
           aria-haspopup="menu"
+          data-glass-kind="topbar"
           onClick={() => setOpen((value) => !value)}
-          whileHover={hover}
-          transition={{ duration }}
           className={item}
         >
           {t("更多")}
-        </motion.button>
+        </button>
       </nav>
       {menu.shown ? (
         <motion.div
           role="menu"
+          data-glass-kind="menu"
           initial={reduced ? false : { opacity: 0, y: -6 }}
           animate={{ opacity: menu.closing ? 0 : 1, y: menu.closing ? -6 : 0 }}
           transition={{ duration, ease: "easeOut" }}
-          className={`glass absolute right-3 top-12 z-50 min-w-44 rounded-xl p-1 text-sm ${menu.closing ? "pointer-events-none" : ""}`}
+          className={`glass-copy absolute right-3 top-12 z-50 min-w-44 rounded-xl p-1 text-sm ${menu.closing ? "pointer-events-none" : ""}`}
         >
           <MenuLink to="/dashboard/analytics" onClick={() => setOpen(false)}>{t("统计")}</MenuLink>
           <MenuLink to="/dashboard/folders" onClick={() => setOpen(false)}>{t("文件夹")}</MenuLink>
@@ -123,7 +118,7 @@ export function TopBar() {
 
 function MenuLink({ to, onClick, children }: { to: string; onClick: () => void; children: string }) {
   return (
-    <Link role="menuitem" to={to} onClick={onClick} className="block rounded-lg px-2.5 py-1.5 text-body hover:bg-muted-surface hover:text-strong">
+    <Link role="menuitem" to={to} onClick={onClick} className="block rounded-lg px-2.5 py-1.5 text-body hover:text-strong">
       {children}
     </Link>
   );

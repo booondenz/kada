@@ -24,14 +24,13 @@ import {
 } from "@/lib/starfield/model";
 import {
   STARFIELD_FOV_DEG,
-  cameraForPointer,
-  restingCamera,
   restingFrame,
   screenToWorld,
   worldToScreen,
   type ProjectionFrame,
-  type Vec3,
 } from "@/lib/starfield/project";
+import { useWorldBridge } from "./world/bridge";
+import { useWorldPose } from "./world/useWorldPose";
 import { loadStarfieldScene } from "./scene/load";
 import { webglAvailable } from "./scene/webgl";
 import type { SceneLine, SceneOrb } from "./scene/types";
@@ -91,10 +90,6 @@ function arrowStep(key: string): { x: number; y: number } | null {
   return null;
 }
 
-function samePose(a: Vec3, b: Vec3): boolean {
-  return Math.abs(a.x - b.x) < 0.05 && Math.abs(a.y - b.y) < 0.05 && Math.abs(a.z - b.z) < 0.05;
-}
-
 /**
  * The dashboard: a fixed dark field of short-link orbs.
  *
@@ -132,8 +127,8 @@ export function Starfield() {
   const [glBlocked, setGlBlocked] = useState(false);
   const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.hidden);
   const [keyboard, setKeyboard] = useState(false);
-  const [pose, setPose] = useState<Vec3>(() => restingCamera(DEFAULT_VIEW.width, DEFAULT_VIEW.height));
   const dragRef = useRef<LiveDrag | null>(null);
+  const bridge = useWorldBridge();
 
   const { data, error, isLoading, mutate } = useSWR(
     token ? ["starfield-links", folderFilter, tagFilter] : null,
@@ -242,38 +237,15 @@ export function Starfield() {
     };
   }, []);
 
-  useEffect(() => {
-    const rest = () => restingCamera(viewport.width, viewport.height);
-    if (reduced || keyboard || move) {
-      setPose(rest());
-      return;
-    }
-    let raf = 0;
-    const apply = (clientX: number, clientY: number) => {
-      const rect = frameRef.current?.getBoundingClientRect();
-      const inside =
-        rect != null &&
-        clientX >= rect.left &&
-        clientX <= rect.right &&
-        clientY >= rect.top &&
-        clientY <= rect.bottom &&
-        rect.width > 0 &&
-        rect.height > 0;
-      const next = inside
-        ? cameraForPointer(viewport.width, viewport.height, { x: clientX - rect.left, y: clientY - rect.top }, false)
-        : rest();
-      setPose((current) => (samePose(current, next) ? current : next));
-    };
-    const onMove = (event: PointerEvent) => {
-      if (raf) cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => apply(event.clientX, event.clientY));
-    };
-    window.addEventListener("pointermove", onMove);
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      window.removeEventListener("pointermove", onMove);
-    };
-  }, [reduced, keyboard, move, viewport.width, viewport.height]);
+  const fieldPose = useWorldPose({
+    width: viewport.width,
+    height: viewport.height,
+    surface: "home",
+    paused: keyboard || move != null || live != null || expandedId != null,
+    enabled: bridge == null && !hidden,
+    boundsRef: frameRef,
+  });
+  const pose = bridge?.pose ?? fieldPose.pose;
 
   const viewBox: Box = { x: 0, y: 0, width: viewport.width, height: viewport.height };
   const card = cardBox ?? defaultCardBox(viewport);
@@ -294,10 +266,13 @@ export function Starfield() {
     [links, folders, hiddenFolders, viewport.width, viewport.height, card.x, card.y, card.width, card.height],
   );
   const placedById = useMemo(() => new Map(placed.map((orb) => [orb.id, orb])), [placed]);
-  const restFrame = useMemo(() => restingFrame(viewport.width, viewport.height), [viewport.width, viewport.height]);
+  const origin = bridge ? (frameRef.current?.getBoundingClientRect() ?? { left: 0, top: 0 }) : { left: 0, top: 0 };
+  const frameWidth = bridge ? Math.max(320, window.innerWidth) : viewport.width;
+  const frameHeight = bridge ? Math.max(320, window.innerHeight) : viewport.height;
+  const restFrame = useMemo(() => restingFrame(frameWidth, frameHeight), [frameWidth, frameHeight]);
   const viewFrame: ProjectionFrame = useMemo(
-    () => ({ width: viewport.width, height: viewport.height, fovDeg: STARFIELD_FOV_DEG, camera: pose }),
-    [viewport.width, viewport.height, pose],
+    () => ({ width: frameWidth, height: frameHeight, fovDeg: STARFIELD_FOV_DEG, camera: pose }),
+    [frameWidth, frameHeight, pose],
   );
 
   const pointOf = (orb: PlacedOrb): { x: number; y: number } => {
@@ -307,13 +282,21 @@ export function Starfield() {
     return { x: orb.x, y: orb.y };
   };
 
-  const screenOf = (orb: PlacedOrb): { x: number; y: number } => {
+  const projectOf = (orb: PlacedOrb): { local: { x: number; y: number }; absolute: { x: number; y: number } } => {
     const at = pointOf(orb);
     const dragging = live?.id === orb.id || move?.id === orb.id;
-    if (dragging) return at;
-    const world = screenToWorld(at.x, at.y, orb.z, restFrame);
-    return worldToScreen(world, viewFrame);
+    if (dragging) {
+      return {
+        local: at,
+        absolute: { x: at.x + origin.left, y: at.y + origin.top },
+      };
+    }
+    const world = screenToWorld(at.x + origin.left, at.y + origin.top, orb.z, restFrame);
+    const absolute = worldToScreen(world, viewFrame);
+    return { local: { x: absolute.x - origin.left, y: absolute.y - origin.top }, absolute };
   };
+
+  const screenOf = (orb: PlacedOrb): { x: number; y: number } => projectOf(orb).local;
 
   useEffect(() => {
     if (arriveId == null) return;
@@ -519,8 +502,8 @@ export function Starfield() {
   }, [move]);
 
   const ordered = [...links].sort((a, b) => a.id - b.id);
-  const sceneFailed = !glOk || glBlocked;
-  const showScene = !sceneFailed && !hidden;
+  const sceneFailed = !glOk || glBlocked || (bridge?.failed ?? false);
+  const showScene = bridge == null && !sceneFailed && !hidden;
   const lineInput = placed.map((orb) => {
     const at = screenOf(orb);
     return {
@@ -576,7 +559,7 @@ export function Starfield() {
   const sceneOrbs: SceneOrb[] = ordered.flatMap((link) => {
     const orb = placedById.get(link.id);
     if (!orb) return [];
-    const position = screenOf(orb);
+    const position = bridge ? projectOf(orb).absolute : screenOf(orb);
     return [
       {
         id: link.id,
@@ -622,9 +605,21 @@ export function Starfield() {
   const retryGl = () => {
     setGlBlocked(false);
     setGlOk(webglAvailable());
+    bridge?.retry();
   };
 
-  const parallax = Math.abs(pose.x) > 0.05 || Math.abs(pose.y) > 0.05;
+  const parallax = bridge ? Math.abs(pose.x) > 0.05 || Math.abs(pose.y) > 0.05 : fieldPose.parallax;
+  const driftOn = !reduced && (bridge ? Math.abs(pose.yaw) > 0.0002 || Math.abs(pose.x) > 0.05 : fieldPose.drift);
+
+  useEffect(() => {
+    if (!bridge) return;
+    bridge.setPaused(keyboard || live != null || move != null || expandedId != null);
+    bridge.setHome(sceneFailed ? null : { orbs: sceneOrbs, lines: sceneLines });
+  });
+
+  const clearHome = useRef(bridge?.setHome);
+  clearHome.current = bridge?.setHome;
+  useEffect(() => () => clearHome.current?.(null), []);
 
   return (
     <div
@@ -634,10 +629,19 @@ export function Starfield() {
       data-reduced-motion={reduced ? "true" : "false"}
       data-motion-ms={motionDurationMs(reduced)}
       data-parallax={parallax ? "on" : "off"}
-      className="absolute inset-0 min-h-[480px] overflow-hidden bg-subtle text-strong"
+      data-drift={driftOn ? "on" : "off"}
+      data-yaw={pose.yaw.toFixed(4)}
+      data-pitch={pose.pitch.toFixed(4)}
+      className="absolute inset-0 min-h-[480px] overflow-hidden bg-transparent text-strong"
     >
       {showScene ? (
-        <div data-stars="" data-webgl-canvas="" data-frameloop="demand" aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div
+          data-stars=""
+          data-webgl-canvas=""
+          data-frameloop={reduced ? "demand" : "always"}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+        >
           <SceneBoundary onFail={() => setGlBlocked(true)}>
             <Suspense fallback={null}>
               <StarfieldScene
@@ -648,6 +652,7 @@ export function Starfield() {
                 orbs={sceneOrbs}
                 lines={sceneLines}
                 reduced={reduced}
+                drift={!reduced}
                 onContextLost={() => setGlBlocked(true)}
               />
             </Suspense>
@@ -675,7 +680,8 @@ export function Starfield() {
               <div
                 key={folder.id}
                 data-group-label={folder.id}
-                className="glass pointer-events-auto absolute z-10 -translate-x-1/2 rounded-full px-2 py-1 text-xs text-strong"
+                data-glass-kind="label"
+                className="glass-copy pointer-events-auto absolute z-10 -translate-x-1/2 rounded-full px-2 py-1 text-xs text-strong"
                 style={{ left: spots.reduce((sum, spot) => sum + spot.x, 0) / spots.length, top: top - 28 }}
               >
                 <span>{label}</span>
@@ -861,7 +867,7 @@ export function Starfield() {
               </button>
             </div>
           ) : null}
-          {state === "webgl" ? (
+          {state === "webgl" && !bridge ? (
             <div role="alert" data-webgl-error="">
               <p>{t("此浏览器无法显示三维星空。请刷新，或换一个支持 WebGL 的浏览器。")}</p>
               <button type="button" className="mt-2 text-link" onClick={retryGl}>

@@ -178,7 +178,8 @@ export function OrbPanel({
       initial={reduced ? { x: "-50%", y: 0 } : { opacity: 0, x: "-50%", y: 8 }}
       animate={{ opacity: closing ? 0 : 1, x: "-50%", y: closing ? 6 : 0 }}
       transition={{ duration: motionDurationMs(reduced) / 1000, ease: "easeOut" }}
-      className={`glass absolute left-1/2 top-full z-30 mt-2 w-72 rounded-xl p-3 text-left ${closing ? "pointer-events-none" : ""}`}
+      data-glass-kind="expand"
+      className={`glass-copy absolute left-1/2 top-full z-30 mt-2 w-72 rounded-xl p-3 text-left ${closing ? "pointer-events-none" : ""}`}
     >
       <p className="truncate text-sm font-medium text-strong">{linkLabel(link)}</p>
       <p className="mt-1 truncate text-xs text-muted">{link.short_url}</p>

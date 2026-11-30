@@ -8,10 +8,13 @@ const srcRoot = join(webRoot, "src");
 
 const ENTRIES = [
   "main.tsx",
+  "router.tsx",
   "pages/Privacy.tsx",
   "pages/Report.tsx",
   "pages/Redirect.tsx",
   "pages/dashboard/Api.tsx",
+  "components/AppLayout.tsx",
+  "components/starfield/world/SkyShell.tsx",
 ];
 
 const FORBIDDEN = ["three", "@react-three/fiber", "@react-three/drei", "framer-motion"];
@@ -84,11 +87,23 @@ describe("route split", () => {
     expect(scene).toContain("sphereGeometry");
     expect(scene).toContain("ambientLight");
     expect(scene).toContain("<points");
-    expect(scene).toContain('frameloop="demand"');
+    expect(scene).toContain("STAR_LAYERS");
+    expect(scene).toContain('"demand"');
+    expect(scene).toContain('"always"');
     expect(scene).toContain("MAX_PIXEL_RATIO");
     const loader = readFileSync(join(srcRoot, "components/starfield/scene/load.ts"), "utf8");
     expect(loader).toContain('import("./StarfieldScene")');
     expect(specifiers(loader)).not.toContain("./StarfieldScene");
+    const shell = staticGraph("components/starfield/world/SkyShell.tsx");
+    expect(shell.some((file) => file.endsWith("scene/StarfieldScene.tsx"))).toBe(false);
+    expect(shell.some((file) => file.endsWith("scene/load.ts"))).toBe(true);
+    const api = staticGraph("pages/dashboard/Api.tsx");
+    expect(api.some((file) => file.includes("Starfield") || file.includes("starfield/scene"))).toBe(false);
+    const redirect = staticGraph("pages/Redirect.tsx");
+    expect(redirect.some((file) => file.includes("starfield/scene") || file.includes("SkyShell"))).toBe(false);
+    const router = readFileSync(join(srcRoot, "router.tsx"), "utf8");
+    expect(router).toContain('import("@/pages/Redirect")');
+    expect(specifiers(router)).not.toContain("@/pages/Redirect");
     const pkg = readFileSync(join(webRoot, "package.json"), "utf8");
     expect(pkg).toContain('"motion"');
     expect(pkg).not.toContain("framer-motion");
