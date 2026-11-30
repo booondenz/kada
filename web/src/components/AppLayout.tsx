@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MotionConfig } from "motion/react";
 import { useLocation } from "react-router";
 import { FilingCredits } from "./FilingCredits";
 import { TopBar } from "./TopBar";
@@ -74,12 +75,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const home = pathname === "/dashboard";
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-subtle text-strong">
-      <TopBar />
-      <main className={home ? "relative min-h-0 flex-1" : "min-h-0 flex-1 overflow-y-auto"}>
-        {home ? children : <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">{children}</div>}
-      </main>
-      <FilingCredits />
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className="flex h-screen flex-col overflow-hidden bg-subtle text-strong">
+        <TopBar />
+        <main className={home ? "relative min-h-0 flex-1" : "min-h-0 flex-1 overflow-y-auto"}>
+          {home ? children : <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">{children}</div>}
+        </main>
+        <FilingCredits />
+      </div>
+    </MotionConfig>
   );
 }

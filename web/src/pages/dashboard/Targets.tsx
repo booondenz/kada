@@ -7,7 +7,12 @@ import { inputClass } from "@/components/ui/Field";
 import { buttonClass } from "@/components/ui/Button";
 import { getToken } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
-import type { LinkItem } from "@/components/LinkCard";
+interface ListedLink {
+  id: number;
+  short_code: string;
+  short_url: string;
+  title: string;
+}
 
 /**
  * 分流: which links send their visitors to more than one place.
@@ -27,7 +32,7 @@ export default function TargetsPage() {
 
   const { data } = useSWR(token ? "routing-links" : null, () => linksAPI.list(token!, 1, 100));
 
-  const links: LinkItem[] = data?.links ?? [];
+  const links: ListedLink[] = data?.links ?? [];
   const total: number = data?.total_count ?? 0;
 
   // The link page sends ?link=<id>: arriving from a link means that link's pool is the one to edit.

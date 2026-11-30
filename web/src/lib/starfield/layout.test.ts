@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultCardBox, layoutOrbs, type Box } from "./layout";
+import { defaultCardBox, GROUP_MEMBER_Z, layoutOrbs, SHALLOW_Z_LIMIT, shallowZ, type Box } from "./layout";
 
 const viewport: Box = { x: 0, y: 0, width: 1200, height: 800 };
 
@@ -64,6 +64,25 @@ describe("layoutOrbs", () => {
         orb.y < card.y + card.height + orb.r;
       expect(inside).toBe(false);
     }
+  });
+
+  it("gives every orb a shallow z and keeps a group on one plane", () => {
+    const placed = place(
+      [
+        { id: 1, folderId: 10 },
+        { id: 2, folderId: 10 },
+        { id: 3, folderId: 10 },
+        { id: 4, folderId: null },
+      ],
+      [{ id: 10, linkCount: 3 }],
+    );
+    const loose = placed.find((orb) => orb.id === 4)!;
+    expect(loose.z).toBe(shallowZ("link:4"));
+    expect(Math.abs(loose.z)).toBeLessThanOrEqual(SHALLOW_Z_LIMIT);
+    const members = placed.filter((orb) => orb.grouped && orb.folderId === 10);
+    const zs = members.map((orb) => orb.z);
+    expect(Math.max(...zs) - Math.min(...zs)).toBeLessThanOrEqual(GROUP_MEMBER_Z * 2 + 0.001);
+    for (const z of zs) expect(Math.abs(z)).toBeLessThanOrEqual(SHALLOW_Z_LIMIT + GROUP_MEMBER_Z);
   });
 
   it("separates orbs so they do not stack on one point", () => {

@@ -362,6 +362,8 @@ export const zh = {
   "没有可加入的分组": "没有可加入的分组",
   "重试分组": "重试分组",
   "分组名称": "分组名称",
+  "此浏览器无法显示三维星空。请刷新，或换一个支持 WebGL 的浏览器。": "此浏览器无法显示三维星空。请刷新，或换一个支持 WebGL 的浏览器。",
+  "重新尝试显示": "重新尝试显示",
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -727,4 +729,6 @@ export const en: Messages = {
   "没有可加入的分组": "There is no group to join yet.",
   "重试分组": "Try the group change again",
   "分组名称": "Group name",
+  "此浏览器无法显示三维星空。请刷新，或换一个支持 WebGL 的浏览器。": "This browser cannot show the 3D starfield. Refresh, or use a browser with WebGL.",
+  "重新尝试显示": "Try showing it again",
 };
