@@ -21,7 +21,7 @@ const REPO_URL = "https://github.com/booondenz/kada";
  * is vendored is the outline lucide used to ship, so the stroke weight and the round caps are the ones the
  * rest of the bar is drawn with.
  */
-export function GitHubLink() {
+export function GitHubLink({ labeled = false }: { labeled?: boolean }) {
   const t = useT();
   const label = t("GitHub");
 
@@ -29,12 +29,13 @@ export function GitHubLink() {
     <a
       href={REPO_URL}
       target="_blank"
-      rel="noreferrer"
+      rel="noreferrer noopener"
       aria-label={label}
       title={label}
-      className="rounded-lg p-2 text-muted transition-colors hover:bg-muted-surface hover:text-strong"
+      className="inline-flex items-center gap-1.5 rounded-lg p-2 text-sm text-muted transition-colors hover:bg-muted-surface hover:text-strong"
     >
       <GitHubMark />
+      {labeled ? <span>{label}</span> : null}
     </a>
   );
 }
