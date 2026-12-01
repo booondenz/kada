@@ -56,60 +56,43 @@ describe("link list states", () => {
   });
 });
 
-const cards = [{ label: "总点击数", value: "0" }];
+const analyticsProps = {
+  linkId: null,
+  linkTitle: "全部链接",
+  linkMissing: false,
+  totalClicks: 0,
+  today: 0,
+  yesterday: 0,
+  totalLinks: 0,
+  platforms: [] as Array<{ platform: string; count: number }>,
+  daily: [] as Array<{ date: string; count: number }>,
+  countries: [] as Array<{ code: string; count: number }>,
+  locale: "zh" as const,
+  onRetry: () => {},
+};
 
 describe("analytics states", () => {
   it("does not render zero KPIs when the request failed", () => {
-    const html = page(
-      <AnalyticsView
-        phase="error"
-        linkId={null}
-        linkTitle=""
-        linkMissing={false}
-        cards={cards}
-        platforms={[]}
-        daily={[]}
-        onRetry={() => {}}
-      />,
-    );
+    const html = page(<AnalyticsView phase="error" {...analyticsProps} />);
 
     expect(html).toContain('data-state="error"');
     expect(html).toContain("重新加载");
     expect(html).not.toContain("data-kpi");
+    expect(html).not.toContain("data-globe");
     expect(html).not.toContain(">0<");
   });
 
-  it("uses a sentence for an empty result and a different marker while loading", () => {
-    const empty = page(
-      <AnalyticsView
-        phase="empty"
-        linkId={null}
-        linkTitle=""
-        linkMissing={false}
-        cards={cards}
-        platforms={[]}
-        daily={[]}
-        onRetry={() => {}}
-      />,
-    );
-    const loading = page(
-      <AnalyticsView
-        phase="loading"
-        linkId={null}
-        linkTitle=""
-        linkMissing={false}
-        cards={cards}
-        platforms={[]}
-        daily={[]}
-        onRetry={() => {}}
-      />,
-    );
+  it("draws the board for an empty result, and only a marker while loading", () => {
+    const empty = page(<AnalyticsView phase="empty" {...analyticsProps} />);
+    const loading = page(<AnalyticsView phase="loading" {...analyticsProps} />);
 
     expect(empty).toContain('data-state="empty"');
     expect(empty).toContain("暂无点击数据");
-    expect(empty).not.toContain("data-kpi");
+    expect(empty).toContain('data-globe="true"');
+    expect(empty).toContain("data-kpi");
     expect(loading).toContain('data-state="loading"');
     expect(loading).not.toContain("暂无点击数据");
     expect(loading).not.toContain("data-kpi");
+    expect(loading).not.toContain("data-globe");
   });
 });

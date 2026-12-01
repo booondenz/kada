@@ -1,19 +1,32 @@
 import useSWR from "swr";
 import { Link, useSearchParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
 import { analyticsAPI, linksAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
+import { formatWhen } from "@/lib/localeFormat";
 import { StatusRegion } from "@/components/StatusRegion";
+import { BreakdownBars, BreakdownCard } from "@/components/insight/BreakdownCard";
+import { ClicksChart } from "@/components/insight/ClicksChart";
+import { Globe, type CountryCount } from "@/components/insight/Globe";
+import { InsightHeader } from "@/components/insight/InsightHeader";
+import { platformLabel, regionName } from "@/components/insight/labels";
+import { countOn } from "@/components/insight/series";
 import { analyticsPhase, type AnalyticsPhase } from "@/pages/dashboard/screenState";
 
 /**
- * Statistics: the numbers behind the clicks.
+ * Statistics for every link, or for the one named by `?link=`.
  *
- * Events and customers are their own pages. A failed request stays a failure. It does not become a row of zeros.
+ * The shape follows a link-analytics page: totals, a daily line, then one card
+ * per breakdown the API actually returns. Country, language, device, browser
+ * and network are not among those, so they are not drawn. The globe stands
+ * where a country map would, and it highlights only countries passed in —
+ * today that list is empty, because a click is stored without a country.
  */
 export default function AnalyticsPage() {
   const t = useT();
+  const { locale } = useI18n();
   const token = getToken();
   const [searchParams] = useSearchParams();
   const requested = searchParams.get("link");
@@ -62,9 +75,10 @@ export default function AnalyticsPage() {
   const waiting = linkId
     ? !linkData && !linkError && (platformsLoading || dailyLoading || !platformsData || !dailyData)
     : overviewLoading || platformsLoading || dailyLoading;
+  const totalClicks = linkId ? (link?.click_count ?? 0) : (overview?.total_clicks ?? 0);
   const hasActivity = linkId
-    ? (link?.click_count ?? 0) > 0 || recentClicks > 0 || platforms.length > 0
-    : (overview?.total_clicks ?? 0) > 0 || (overview?.total_links ?? 0) > 0 || platforms.length > 0 || daily.length > 0;
+    ? totalClicks > 0 || recentClicks > 0 || platforms.length > 0
+    : totalClicks > 0 || (overview?.total_links ?? 0) > 0 || platforms.length > 0 || daily.length > 0;
 
   const phase = analyticsPhase({
     error: failed,
@@ -72,43 +86,40 @@ export default function AnalyticsPage() {
     hasActivity,
   });
 
-  const statCards = linkId
-    ? [
-        { label: t("总点击"), value: (link?.click_count ?? 0).toLocaleString() },
-        { label: t("近 30 天点击"), value: recentClicks.toLocaleString() },
-        { label: t("平均每日"), value: Math.round(recentClicks / 30).toLocaleString() },
-        { label: t("平台来源"), value: t("{n} 个平台", { n: platforms.length }) },
-      ]
-    : [
-        { label: t("总链接数"), value: (overview?.total_links ?? 0).toLocaleString() },
-        { label: t("总点击数"), value: (overview?.total_clicks ?? 0).toLocaleString() },
-        {
-          label: t("平均点击"),
-          value:
-            (overview?.total_links ?? 0) > 0
-              ? Math.round((overview?.total_clicks ?? 0) / overview.total_links).toLocaleString()
-              : "0",
-        },
-        { label: t("平台来源"), value: t("{n} 个平台", { n: platforms.length }) },
-      ];
-
   const retry = () => {
     void mutateOverview();
     void mutatePlatforms();
     void mutateDaily();
   };
 
+  const copy = () => {
+    const url = link?.short_url;
+    if (!url) return;
+    navigator.clipboard.writeText(url).then(
+      () => toast.success(t("已复制")),
+      () => toast.error(t("复制失败")),
+    );
+  };
+
   return (
     <AnalyticsView
       phase={phase}
       linkId={linkId}
-      linkTitle={link ? link.title || link.short_code : linkError ? t("链接不存在") : ""}
+      linkTitle={link ? link.short_url || link.title || link.short_code : linkError ? t("链接不存在") : ""}
       linkUrl={link?.short_url}
       linkMissing={Boolean(linkError)}
-      cards={statCards}
+      totalClicks={totalClicks}
+      today={countOn(daily, 0)}
+      yesterday={countOn(daily, -1)}
+      totalLinks={overview?.total_links ?? 0}
+      createdAt={link?.created_at}
+      updatedAt={link?.updated_at}
       platforms={platforms}
       daily={daily}
+      countries={[]}
+      locale={locale}
       onRetry={retry}
+      onCopy={link?.short_url ? copy : undefined}
     />
   );
 }
@@ -119,133 +130,100 @@ export function AnalyticsView({
   linkTitle,
   linkUrl,
   linkMissing,
-  cards,
+  totalClicks,
+  today,
+  yesterday,
+  totalLinks,
+  createdAt,
+  updatedAt,
   platforms,
   daily,
+  countries,
+  locale,
   onRetry,
+  onCopy,
 }: {
   phase: AnalyticsPhase;
   linkId: string | null;
   linkTitle: string;
   linkUrl?: string;
   linkMissing: boolean;
-  cards: Array<{ label: string; value: string }>;
+  totalClicks: number;
+  today: number;
+  yesterday: number;
+  totalLinks: number;
+  createdAt?: string;
+  updatedAt?: string;
   platforms: Array<{ platform: string; count: number }>;
   daily: Array<{ date: string; count: number }>;
+  countries: CountryCount[];
+  locale: "zh" | "en";
   onRetry: () => void;
+  onCopy?: () => void;
 }) {
   const t = useT();
-  const maxDailyCount = Math.max(...daily.map((d) => d.count), 1);
-  const platformLabels: Record<string, string> = {
-    browser: t("浏览器"),
-    wechat: t("微信"),
-    qq: "QQ",
-    weibo: t("微博"),
-    xiaohongshu: t("小红书"),
-    sms: t("短信"),
-    unknown: t("其他"),
-  };
-
-  const header = linkId ? (
-    <div>
-      <Link
-        to="/dashboard/analytics"
-        className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-body"
-      >
-        <ArrowLeft className="size-4" /> {t("全部统计")}
-      </Link>
-      <h1 className="mt-2 text-2xl font-bold text-strong">{linkTitle}</h1>
-      <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted">
-        {linkUrl ? <code className="font-mono text-xs text-brand-ink">{linkUrl}</code> : null}
-        {linkMissing ? <span>{t("这条链接的统计读不出来。")}</span> : null}
-      </p>
-    </div>
-  ) : (
-    <div>
-      <h1 className="text-2xl font-bold text-strong">{t("数据统计")}</h1>
-      <p className="mt-1 text-sm text-muted">{t("链接点击数据和概览")}</p>
-    </div>
-  );
+  const showBoard = phase === "ready" || phase === "empty";
+  const meta = linkId
+    ? [
+        createdAt ? { label: t("已创建"), value: formatWhen(createdAt, locale) } : null,
+        updatedAt ? { label: t("最后更新"), value: formatWhen(updatedAt, locale) } : null,
+      ].filter((item): item is { label: string; value: string } => item !== null)
+    : [{ label: t("链接数"), value: totalLinks.toLocaleString() }];
 
   return (
-    <div className="space-y-6">
-      {header}
-      {phase === "loading" ? <StatusRegion state="loading" /> : null}
-      {phase === "error" ? (
-        <StatusRegion state="error" onRetry={onRetry} />
+    <div className="space-y-4" data-state={phase === "empty" ? "empty" : undefined}>
+      {linkId ? (
+        <Link
+          to="/dashboard/analytics"
+          className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-body"
+        >
+          <ArrowLeft className="size-4" /> {t("全部统计")}
+        </Link>
       ) : null}
-      {phase === "empty" ? <StatusRegion state="empty" empty={t("暂无点击数据")} /> : null}
-      {phase === "ready" ? (
+      {linkMissing ? <p className="text-sm text-muted">{t("这条链接的统计读不出来。")}</p> : null}
+      {phase === "loading" ? <StatusRegion state="loading" /> : null}
+      {phase === "error" ? <StatusRegion state="error" onRetry={onRetry} /> : null}
+      {showBoard ? (
         <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {cards.map(({ label, value }) => (
-              <div key={label} data-kpi="true" className="rounded-md border border-line bg-canvas p-5">
-                <p className="text-2xl font-bold text-strong tabular-nums">{value}</p>
-                <p className="mt-0.5 text-sm text-muted">{label}</p>
-              </div>
-            ))}
-          </div>
-          <div className="grid gap-6 lg:grid-cols-5">
-            <div className="rounded-md border border-line bg-canvas lg:col-span-2">
-              <div className="border-b border-line px-5 py-4">
-                <h2 className="font-semibold text-strong">{t("平台来源分布")}</h2>
-              </div>
-              <div className="p-5">
-                {platforms.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-muted">{t("暂无点击数据")}</p>
+          <InsightHeader
+            title={linkTitle || t("全部链接")}
+            linkUrl={linkUrl}
+            onCopy={onCopy}
+            stats={[
+              { label: t("总计"), value: totalClicks.toLocaleString() },
+              { label: t("今天"), value: today.toLocaleString() },
+              { label: t("昨天"), value: yesterday.toLocaleString() },
+            ]}
+            meta={meta}
+          />
+          <ClicksChart daily={daily} quiet={phase === "empty" ? t("暂无点击数据") : undefined} />
+          <div className="grid gap-4 lg:grid-cols-3">
+            <section className="rounded-xl border border-line bg-canvas p-5 lg:col-span-2">
+              <h2 className="text-sm font-medium text-body">{t("国家 / 地区")}</h2>
+              <div className="mt-4 grid items-center gap-4 sm:grid-cols-2">
+                <Globe counts={countries} />
+                {countries.length === 0 ? (
+                  <p className="text-sm leading-6 text-muted">{t("点击没有记录国家或地区")}</p>
                 ) : (
-                  <div className="space-y-3">
-                    {platforms.map((p) => {
-                      const total = platforms.reduce((sum, platform) => sum + platform.count, 0);
-                      const pct = total > 0 ? Math.round((p.count / total) * 100) : 0;
-                      return (
-                        <div key={p.platform}>
-                          <div className="mb-1 flex justify-between text-sm">
-                            <span className="text-muted">{platformLabels[p.platform] || p.platform}</span>
-                            <span className="font-medium text-strong">
-                              {p.count.toLocaleString()} <span className="text-xs text-faint">({pct}%)</span>
-                            </span>
-                          </div>
-                          <div className="h-2 overflow-hidden rounded-full bg-muted-surface">
-                            <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <BreakdownBars
+                    rows={countries.map((country) => ({
+                      key: country.code,
+                      label: regionName(country.code, locale),
+                      count: country.count,
+                    }))}
+                  />
                 )}
               </div>
-            </div>
-            <div className="rounded-md border border-line bg-canvas lg:col-span-3">
-              <div className="border-b border-line px-5 py-4">
-                <h2 className="font-semibold text-strong">{t("每日点击量（近30天）")}</h2>
-              </div>
-              <div className="p-5">
-                {daily.length === 0 ? (
-                  <p className="py-12 text-center text-sm text-muted">{t("暂无点击数据")}</p>
-                ) : (
-                  <div className="flex h-40 items-end gap-1">
-                    {daily.map((d) => {
-                      const height = maxDailyCount > 0 ? (d.count / maxDailyCount) * 100 : 0;
-                      return (
-                        <div key={d.date} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-                          <div className="flex w-full flex-col justify-end" style={{ height: "140px" }}>
-                            <div
-                              className="w-full min-h-[2px] rounded-t bg-brand"
-                              style={{ height: `${Math.max(height, 1)}%` }}
-                              title={t("${d.date}: ${d.count} 点击")
-                                .replace("${d.date}", d.date)
-                                .replace("${d.count}", String(d.count))}
-                            />
-                          </div>
-                          <span className="w-full truncate text-center text-[10px] text-faint">{d.date.slice(5)}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
+            </section>
+            <BreakdownCard
+              title={t("平台")}
+              empty={t("暂无平台数据")}
+              rows={platforms.map((row) => ({
+                key: row.platform,
+                label: platformLabel(row.platform, t),
+                count: row.count,
+              }))}
+            />
           </div>
         </>
       ) : null}

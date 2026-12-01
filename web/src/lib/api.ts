@@ -339,8 +339,11 @@ export const analyticsAPI = {
   dailyForLink: (token: string, linkId: number): Promise<{ daily: { date: string; count: number }[] }> =>
     fetchAPI(`/api/analytics/daily?link_id=${linkId}`, { token }),
 
-  events: (token: string, page = 1, pageSize = 20) =>
-    fetchAPI(`/api/analytics/events?page=${page}&page_size=${pageSize}`, { token }),
+  events: (token: string, page = 1, pageSize = 20, kind?: "visit" | "request" | "action") => {
+    const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
+    if (kind) params.set("kind", kind);
+    return fetchAPI(`/api/analytics/events?${params.toString()}`, { token });
+  },
 
   customers: (token: string) =>
     fetchAPI("/api/analytics/customers", { token }),
