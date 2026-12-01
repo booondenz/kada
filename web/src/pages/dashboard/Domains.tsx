@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus, Trash2, Check, X, ShieldCheck, ShieldAlert, Info } from "lucide-react";
 import useSWR from "swr";
 import { toast } from "sonner";
+import { buttonClass } from "@/components/ui/Button";
 import { domainsAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
@@ -79,8 +80,7 @@ export default function DomainsPage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-strong">{t("域名")}</h1>
-          <p className="text-sm text-muted mt-1">{t("管理你的自定义域名")}</p>
+          <h1 className="text-2xl font-bold text-strong">{t("管理你的自定义域名")}</h1>
         </div>
         <button
           onClick={() => setShowGuide(!showGuide)}
@@ -98,7 +98,7 @@ export default function DomainsPage() {
           <ol className="space-y-2 text-sm text-indigo-800">
             <li className="flex gap-2">
               <span className="font-medium shrink-0">1.</span>
-              <span>{t("在域名 DNS 管理中添加一条 ")}<code className="bg-brand-soft px-1 rounded text-xs font-mono">CNAME</code>{t(" 记录，指向 ")}<code className="bg-brand-soft px-1 rounded text-xs font-mono">47.122.124.48</code></span>
+              <span>{t("CNAME 应指向主机名；指向 IP 请使用 A 记录（当前服务器 IP 为 47.122.124.48）。")}</span>
             </li>
             <li className="flex gap-2">
               <span className="font-medium shrink-0">2.</span>
@@ -135,7 +135,7 @@ export default function DomainsPage() {
           <button
             type="submit"
             disabled={!newDomain.trim() || creating}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition shrink-0"
+            className={buttonClass({ size: "sm", className: "shrink-0" })}
           >
             <Plus className="size-3.5" />
             {t("添加")}

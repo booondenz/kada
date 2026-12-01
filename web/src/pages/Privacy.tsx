@@ -2,18 +2,14 @@ import { Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { IcpNotice } from "@/components/IcpNotice";
 import { PublicSecurityNotice } from "@/components/PublicSecurityNotice";
+import { TopBarControls } from "@/components/TopBarControls";
 import { useI18n, useT } from "@/lib/i18n";
 
 /**
- * Privacy policy.
+ * Privacy policy for the guest-session product.
  *
- * This is a real page rather than a placeholder link because the sign-in form now asks the user to agree
- * to it: a checkbox pointing at a 404 is worse than no checkbox, since it records consent to nothing. It
- * is reachable without an account (it is outside /dashboard) because the consent happens before sign-in.
- *
- * The copy is deliberately specific about what is stored and who else sees it, which is also the honest
- * list: the phone number, the SMS provider that delivers the code, the model providers that answer
- * questions, and the click telemetry the product exists to collect.
+ * Opening the site creates a session whose token lives in this browser. There is no recoverable identity
+ * and no profile page. The copy below is that product, in both languages.
  */
 export default function PrivacyPage() {
   const t = useT();
@@ -22,6 +18,7 @@ export default function PrivacyPage() {
 
   return (
     <div className="min-h-dvh bg-subtle px-4 py-10">
+      <TopBarControls pinned />
       <div className="mx-auto max-w-3xl">
         <Link
           to="/dashboard"
@@ -33,7 +30,7 @@ export default function PrivacyPage() {
 
         <article className="mt-6 rounded-xl border border-line bg-canvas p-6 shadow-sm sm:p-8">
           <h1 className="text-2xl font-bold text-strong">{t("隐私政策")}</h1>
-          <p className="mt-2 text-sm text-muted">{t("最近更新：2026 年 1 月")}</p>
+          <p className="mt-2 text-sm text-muted">{t("最近更新日期：2026-12-01")}</p>
 
           {isZh ? <ChinesePolicy /> : <EnglishPolicy />}
         </article>
@@ -73,64 +70,56 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-function ChinesePolicy() {
+export function ChinesePolicy() {
   return (
     <>
-      <Section title="一、我们收集哪些信息">
+      <Section title="一、这是什么">
+        <p>
+          Kada 是一个打开就能用的短链工具。第一次打开站点时，浏览器会得到一个游客会话。这个会话只属于这一台浏览器。
+        </p>
+      </Section>
+
+      <Section title="二、我们保存什么">
         <ul className="space-y-2">
-          <Row label="账号信息">手机号。它是登录凭据，也是我们唯一用于识别你的字段。</Row>
-          <Row label="登录记录">
-            最近一次登录时间与来源 IP。用于风控与账号安全，不用于画像或广告。
+          <Row label="会话凭证">
+            一个令牌，保存在这台浏览器的本地存储里，默认大约 720 小时后失效。清除站点数据、令牌过期，或换一台设备，都会开始一个新的会话。旧会话不能恢复，也不能在另一台设备上认领。这里没有可以找回的身份，也没有资料页。
           </Row>
-          <Row label="短信验证码">
-            验证码只保存 SHA-256 摘要，5 分钟后失效、一次有效，明文不落库、不写日志。
+          <Row label="你创建的内容">
+            短链、文件夹、标签、UTM 模板，以及你主动创建的 API 令牌。令牌的明文只在创建时显示一次。
           </Row>
-          <Row label="短链与点击数据">
-            你创建的链接，以及每次访问产生的点击记录：时间、来源 IP、User-Agent、Referer、由
-            User-Agent 推断的平台与地区。这是短链统计功能的基础。
+          <Row label="点击记录">
+            有人打开短链时，我们记录时间、来源 IP、User-Agent、由 User-Agent 推断的平台，以及 Referer。这些用于点击统计，不用来把你认成一个可以恢复的身份。
           </Row>
           <Row label="访问日志">
-            服务器与反向代理记录请求路径、状态码与来源 IP，用于排障和阻止滥用。
+            服务器记录请求路径、状态码和来源 IP，用于排障和阻止滥用。
           </Row>
         </ul>
       </Section>
 
-      <Section title="二、信息如何被使用">
-        <p>仅用于提供本服务本身：登录鉴权、短链跳转、点击统计，以及防止短信接口被滥用。</p>
-        <p>我们不会出售、出租你的个人信息，也不会把它用于本服务之外的广告投放。</p>
+      <Section title="三、信息如何被使用">
+        <p>只用于提供短链、跳转和点击统计，以及防止滥用。我们不出售这些信息，也不把它用于本服务之外的广告。</p>
       </Section>
 
-      <Section title="三、会与哪些第三方共享">
-        <ul className="space-y-2">
-          <Row label="阿里云短信">
-            为下发登录验证码，我们会将你的手机号与验证码内容发送给阿里云短信服务。
-          </Row>
-          <Row label="服务器与数据库">
-            数据存放在本服务自有的服务器与数据库中，不向其他方开放。
-          </Row>
-        </ul>
-        <p>除法律法规要求或上述必要的数据处理外，我们不会向第三方提供你的信息。</p>
-      </Section>
-
-      <Section title="四、短信与频率限制">
+      <Section title="四、其他方">
         <p>
-          为保护你的手机号不被骚扰、也为了避免短信费用被恶意消耗，发送验证码前需要通过图形验证码，
-          并受到三重限制：同一手机号 60 秒内只能发送一次、每天最多 10 条；同一 IP 每小时最多 10
-          条、每天最多 30 条。
+          数据存放在本服务自己的服务器和数据库中。你提交的目标网址可能会被本服务请求一次，用来显示标题预览；该请求发往你填写的网站。除法律法规要求外，我们不把这些信息交给其他方。
         </p>
       </Section>
 
-      <Section title="五、保存期限">
+      <Section title="五、保存多久">
         <p>
-          账号信息在账号存续期间保存。验证码在 5 分钟后失效、一小时内被清理。点击记录与访问日志默认
-          保留 180 天。你可以随时在「设置」中删除你创建的链接。
+          会话凭证留在你的浏览器里。删除一条短链时，它的点击记录会一并删除。你可以在链接、文件夹、标签和 API 页面删除自己创建的内容。清除浏览器里的站点数据之后，这个会话就没有了。
         </p>
       </Section>
 
-      <Section title="六、你的权利">
+      <Section title="六、你能做什么">
         <p>
-          你可以随时在「用户」页查看你的手机号，也可以删除自己创建的链接、文件夹、标签
-          与 API Token。如需注销账号或导出数据，请通过下方邮箱联系我们，我们会在 15 个工作日内处理。
+          你可以删除自己创建的短链和相关内容。因为会话不能认领，也不能恢复，我们无法凭一个身份把数据交到另一台设备上。如需联系，请写
+          <a href="mailto:privacy@kada.click" className="text-brand-ink hover:text-brand">
+            {" "}
+            privacy@kada.click
+          </a>
+          。
         </p>
       </Section>
 
@@ -138,81 +127,76 @@ function ChinesePolicy() {
         <p>本服务不面向 14 周岁以下的儿童。若你未满 14 周岁，请在监护人陪同下使用。</p>
       </Section>
 
-      <Section title="八、政策变更与联系方式">
-        <p>本政策如有变更，我们会在本页面更新并标注日期。继续使用本服务即视为接受更新后的政策。</p>
-        <p>
-          联系方式：
-          <a href="mailto:privacy@kada.click" className="text-brand-ink hover:text-brand">
-            privacy@kada.click
-          </a>
-        </p>
+      <Section title="八、政策变更">
+        <p>本政策如有变更，我们会在本页面更新并写明日期。继续使用本服务即视为接受更新后的政策。</p>
       </Section>
     </>
   );
 }
 
-function EnglishPolicy() {
+export function EnglishPolicy() {
   return (
     <>
-      <Section title="1. What we collect">
+      <Section title="1. What this is">
+        <p>
+          Kada is a short-link tool you can use as soon as you open it. The first visit creates a guest
+          session that belongs to this browser.
+        </p>
+      </Section>
+
+      <Section title="2. What we store">
         <ul className="space-y-2">
-          <Row label="Account">Your phone number. It is your sign-in credential and the only identifier we hold.</Row>
-          <Row label="Sign-in record">
-            The time and source IP of your last sign-in, used for account security and abuse prevention.
+          <Row label="Session">
+            A token kept in this browser&apos;s local storage. It lasts about 720 hours by default. Clearing
+            site data, letting it expire, or opening the site on another device starts a new session. The old
+            one cannot be recovered or claimed elsewhere. There is no identity to restore, and no profile page.
           </Row>
-          <Row label="SMS codes">
-            Only a SHA-256 digest is stored. Codes expire after five minutes, work once, and never appear in
-            plaintext in the database or the logs.
+          <Row label="What you create">
+            Short links, folders, tags, UTM templates, and API tokens you choose to create. A token&apos;s
+            plaintext is shown once, when it is created.
           </Row>
-          <Row label="Links and clicks">
-            The links you create and one record per visit: time, source IP, User-Agent, referer, and the
-            platform and region inferred from the User-Agent. This is what the analytics feature is made of.
+          <Row label="Clicks">
+            When someone opens a short link we record the time, source IP, User-Agent, the platform inferred
+            from that User-Agent, and the referer. That is the analytics. It is not used to treat you as a
+            recoverable identity.
           </Row>
           <Row label="Access logs">
-            The server and reverse proxy record the request path, status code and source IP for debugging
-            and abuse prevention.
+            The server records the request path, status code, and source IP to debug problems and stop abuse.
           </Row>
         </ul>
       </Section>
 
-      <Section title="2. How it is used">
+      <Section title="3. How it is used">
         <p>
-          Only to run this service: authentication, redirection, click analytics, and keeping the SMS
-          endpoint from being abused.
-        </p>
-        <p>Your personal information is never sold, rented, or used for advertising outside this service.</p>
-      </Section>
-
-      <Section title="3. Who else sees it">
-        <ul className="space-y-2">
-          <Row label="Aliyun SMS">Your phone number and the code are sent to Aliyun to deliver the message.</Row>
-          <Row label="Our servers">Data lives in this service&apos;s own servers and database, closed to anyone else.</Row>
-        </ul>
-        <p>We disclose nothing further unless the law requires it.</p>
-      </Section>
-
-      <Section title="4. Text messages and rate limits">
-        <p>
-          Before a code is sent you have to solve a graphical challenge, and three quotas apply: one message
-          per phone number every 60 seconds and ten per day; ten per IP address every hour and thirty per
-          day. They exist to protect your number from being bombed and to keep the SMS bill from being
-          drained by a script.
+          Only to run short links, redirects, and click analytics, and to limit abuse. We do not sell this
+          information or use it to advertise outside the service.
         </p>
       </Section>
 
-      <Section title="5. How long it is kept">
+      <Section title="4. Anyone else">
         <p>
-          Account data is kept while the account exists. Verification codes expire after five minutes and are
-          purged within the hour. Click records and access logs are kept for 180 days by default. You can
-          delete any link you created at any time.
+          Data stays on this service&apos;s own servers and database. The address you submit may be requested
+          once so we can show a title preview; that request goes to the site you named. We do not hand the
+          information to anyone else unless the law requires it.
         </p>
       </Section>
 
-      <Section title="6. Your rights">
+      <Section title="5. How long it stays">
         <p>
-          You can view and change your profile in Settings, and delete your links, folders, tags and API
-          tokens. To close your account or export your data, email us and we will respond within 15 working
-          days.
+          The session token stays in your browser. Deleting a short link deletes its click records with it.
+          You can delete what you created from the links, folders, tags, and API pages. After you clear this
+          site&apos;s data in the browser, the session is gone.
+        </p>
+      </Section>
+
+      <Section title="6. What you can do">
+        <p>
+          You can delete the short links and related items you created. Because a session cannot be claimed
+          or restored, we cannot hand the data to someone on another device. To reach us, email{" "}
+          <a href="mailto:privacy@kada.click" className="text-brand-ink hover:text-brand">
+            privacy@kada.click
+          </a>
+          .
         </p>
       </Section>
 
@@ -220,16 +204,10 @@ function EnglishPolicy() {
         <p>This service is not aimed at children under 14. If you are younger, please use it with a guardian.</p>
       </Section>
 
-      <Section title="8. Changes and contact">
+      <Section title="8. Changes">
         <p>
           If this policy changes, the date above changes with it. Continuing to use the service means
           accepting the updated policy.
-        </p>
-        <p>
-          Contact:{" "}
-          <a href="mailto:privacy@kada.click" className="text-brand-ink hover:text-brand">
-            privacy@kada.click
-          </a>
         </p>
       </Section>
     </>

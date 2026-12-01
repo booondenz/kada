@@ -17,6 +17,7 @@ import Utm from "@/pages/dashboard/Utm";
 import Privacy from "@/pages/Privacy";
 import Redirect from "@/pages/Redirect";
 import Report from "@/pages/Report";
+import { DASHBOARD_REDIRECTS, ENTRY_REDIRECTS } from "@/routerRedirects";
 
 /**
  * The route table.
@@ -30,9 +31,10 @@ export const router = createBrowserRouter([
   // session and renders the app. The two URLs below are not routes any more, they are redirects - they were
   // shared, bookmarked and linked (the privacy policy's own "back" pointed at one of them), and a link that
   // dead-ends is a worse answer than one that lands where the visitor was going.
-  { path: "/", element: <Navigate to="/dashboard" replace /> },
-  { path: "/login", element: <Navigate to="/dashboard" replace /> },
-  { path: "/register", element: <Navigate to="/dashboard" replace /> },
+  ...ENTRY_REDIRECTS.map((entry) => ({
+    path: entry.path,
+    element: <Navigate to={entry.to} replace />,
+  })),
   { path: "/privacy", element: <Privacy /> },
   // The complaint form a stopped link offers. Public, because the visitor who needs it has no account.
   { path: "/report", element: <Report /> },
@@ -53,7 +55,10 @@ export const router = createBrowserRouter([
       { path: "analytics", element: <Analytics /> },
       // The AI assistant is gone and its URL sat in the sidebar of every deployment, so a bookmark to it
       // lands on the dashboard the way the other retired URLs do.
-      { path: "ai", element: <Navigate to="/dashboard" replace /> },
+      ...DASHBOARD_REDIRECTS.filter((entry) => entry.path === "ai").map((entry) => ({
+        path: entry.path,
+        element: <Navigate to={entry.to} replace />,
+      })),
       // The API page carries the documentation and the tokens that reach it, which is where the token
       // management used to live: the user page it was on no longer exists, because there are no users.
       { path: "api", element: <Api /> },
@@ -63,7 +68,10 @@ export const router = createBrowserRouter([
       { path: "folders", element: <Folders /> },
       // The user page was deleted with the sign-in it belonged to. The URL was shared and may be bookmarked,
       // and the two things on it - tokens and the theme - live on the API page and in the top bar now.
-      { path: "settings", element: <Navigate to="/dashboard/api" replace /> },
+      ...DASHBOARD_REDIRECTS.filter((entry) => entry.path === "settings").map((entry) => ({
+        path: entry.path,
+        element: <Navigate to={entry.to} replace />,
+      })),
       // The operator console. It lives behind the same shell as everything else and the API refuses it to
       // anybody who cannot present ADMIN_SECRET; the sidebar only shows the entry when that check passes.
       { path: "moderation", element: <Moderation /> },

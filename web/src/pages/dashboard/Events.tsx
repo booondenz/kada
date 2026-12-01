@@ -1,11 +1,13 @@
 import { useState } from "react";
 import useSWR from "swr";
-import { ExternalLink, MousePointerClick, ChevronLeft, ChevronRight } from "lucide-react";
+import { ExternalLink, ChevronLeft, ChevronRight } from "lucide-react";
 import { analyticsAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { safeHref } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/context";
+import { InsightNav } from "@/components/InsightNav";
+import { StatusRegion } from "@/components/StatusRegion";
 
 function parseReferer(referer: string): { isAction: boolean; action?: string; refererUrl?: string } {
   if (!referer) return { isAction: false };
@@ -41,7 +43,7 @@ export default function EventsPage() {
     open_link: t("🔗 直接打开"),
   };
 
-  const { data, isLoading } = useSWR(
+  const { data, error, mutate } = useSWR(
     token ? `analytics-events-${page}` : null,
     () => analyticsAPI.events(token!, page, 20)
   );
@@ -52,9 +54,9 @@ export default function EventsPage() {
 
   return (
     <div className="space-y-5">
+      <InsightNav current="events" />
       <div>
-        <h1 className="text-2xl font-bold text-strong">{t("事件")}</h1>
-        <p className="text-sm text-muted mt-1">{t("点击事件与平台行为记录")}</p>
+        <h1 className="text-2xl font-bold text-strong">{t("点击事件与平台行为记录")}</h1>
       </div>
 
       <div className="bg-canvas rounded-xl border border-line shadow-sm overflow-hidden">
@@ -70,20 +72,22 @@ export default function EventsPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i} className="border-b border-gray-50 animate-pulse">
-                    {Array.from({ length: 5 }).map((_, j) => (
-                      <td key={j} className="px-5 py-3"><div className="h-4 bg-muted-surface rounded w-20" /></td>
-                    ))}
-                  </tr>
-                ))
+              {error ? (
+                <tr>
+                  <td colSpan={5}>
+                    <StatusRegion state="error" onRetry={() => mutate()} />
+                  </td>
+                </tr>
+              ) : !data ? (
+                <tr>
+                  <td colSpan={5}>
+                    <StatusRegion state="loading" />
+                  </td>
+                </tr>
               ) : events.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-5 py-16 text-center">
-                    <MousePointerClick className="size-8 text-gray-300 mx-auto mb-2" />
-                    <p className="text-sm text-muted">{t("暂无点击事件")}</p>
-                    <p className="text-xs text-faint mt-1">{t("当有人点击您的短链时，事件会显示在这里")}</p>
+                  <td colSpan={5}>
+                    <StatusRegion state="empty" empty={t("暂无点击事件")} />
                   </td>
                 </tr>
               ) : (

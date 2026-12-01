@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -129,7 +130,8 @@ func (h *Handler) Redirect(c *gin.Context) {
 	link, err := h.svc.GetByCode(c.Request.Context(), code)
 	if err != nil {
 		outcome = metrics.OutcomeNotFound
-		c.String(http.StatusNotFound, "link not found or expired")
+		// Presentation only: the miss is still a 404 and still writes no click.
+		h.renderMiss(c)
 		return
 	}
 
@@ -241,7 +243,7 @@ func (h *Handler) resolveTarget(c *gin.Context, link *domain.LinkInfo) (*domain.
 			h.renderNoGroupPage(c)
 			return nil, metrics.OutcomeGroupEmpty
 		}
-		c.String(http.StatusNotFound, "link not found or expired")
+		h.renderMiss(c)
 		return nil, metrics.OutcomeNotFound
 	}
 
@@ -273,7 +275,7 @@ func (h *Handler) QRCode(c *gin.Context) {
 
 	link, err := h.svc.GetByCode(c.Request.Context(), code)
 	if err != nil {
-		c.String(http.StatusNotFound, "link not found or expired")
+		h.renderMiss(c)
 		return
 	}
 
@@ -829,6 +831,61 @@ func (h *Handler) renderBlockedPage(c *gin.Context, code, detail string) {
 </head>
 <body><div class="card"><div class="icon">🚫</div><div class="title">链接已停止访问</div><div class="subtitle">%s</div><p class="report">该链接已被停止访问。如果你认为这是误判，或者它出现在不该出现的地方，<a href="/report?code=%s">点此举报</a>，我们会在 24 小时内核查。</p></div></body>
 </html>`, message, url.QueryEscape(code)))
+}
+
+// renderMiss is the page a visitor sees when a short code does not exist or can no longer be served.
+//
+// It changes the body only. The status stays 404, nothing is written to the click log, and the response
+// is not the application shell.
+func (h *Handler) renderMiss(c *gin.Context) {
+	lang, title, subtitle := missCopy(c.GetHeader("Accept-Language"))
+	c.Header("Content-Type", "text/html; charset=utf-8")
+	c.String(http.StatusNotFound, missHTML(lang, title, subtitle))
+}
+
+func missCopy(accept string) (lang, title, subtitle string) {
+	if prefersEnglish(accept) {
+		return "en", "This short link is unavailable", "It does not exist, or it has expired."
+	}
+	return "zh-CN", "这条短链不可用", "它不存在，或已经过期。"
+}
+
+// prefersEnglish reports whether the first language we can answer is English.
+// Anything else, including an empty header, stays Chinese.
+func prefersEnglish(accept string) bool {
+	for _, part := range strings.Split(accept, ",") {
+		tag := strings.ToLower(strings.TrimSpace(strings.Split(part, ";")[0]))
+		if tag == "" || tag == "*" {
+			continue
+		}
+		primary := tag
+		if i := strings.IndexByte(tag, '-'); i >= 0 {
+			primary = tag[:i]
+		}
+		switch primary {
+		case "en":
+			return true
+		case "zh":
+			return false
+		}
+	}
+	return false
+}
+
+func missHTML(lang, title, subtitle string) string {
+	return `<!DOCTYPE html>
+<html lang="` + html.EscapeString(lang) + `">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>` + html.EscapeString(title) + ` - Kada</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8fafc;color:#1e293b;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:28rem;margin:1.5rem;padding:2rem 1.5rem;background:#fff;border:1px solid #e2e8f0;border-radius:12px;text-align:center}
+h1{margin:0 0 .5rem;font-size:1.25rem}
+p{margin:0;font-size:.875rem;line-height:1.6;color:#475569}
+</style>
+</head>
+<body><main><h1>` + html.EscapeString(title) + `</h1><p>` + html.EscapeString(subtitle) + `</p></main></body>
+</html>`
 }
 
 func passwordPageHTML(code string) string {

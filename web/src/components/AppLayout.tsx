@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { Menu } from "lucide-react";
+import { MainFilings } from "./MainFilings";
 import { Sidebar } from "./Sidebar";
 import { TopBarControls } from "./TopBarControls";
 import { TOP_BAR_GUTTER, TOP_BAR_HEIGHT } from "./topBar";
@@ -152,6 +153,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           {/* 所有页面统一布局：居中 + 边距 */}
           <div className="mx-auto max-w-5xl px-4 sm:px-6 py-4 sm:py-6">
             {children}
+            <MainFilings />
           </div>
         </main>
       </div>

@@ -1,12 +1,15 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { linksAPI, foldersAPI, tagsAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
-import { LinkCard, LinkCardPlaceholder } from "@/components/LinkCard";
+import { LinkCard } from "@/components/LinkCard";
 import { LinksToolbar } from "@/components/LinksToolbar";
+import { QuickCreate } from "@/components/QuickCreate";
+import { StatusRegion } from "@/components/StatusRegion";
 import { useT } from "@/lib/i18n";
 import type { LinkItem } from "@/components/LinkCard";
+import { linkScreenMode, showListSkeletons, type ScreenMode } from "@/pages/dashboard/screenState";
 
 const PAGE_SIZE = 20;
 
@@ -33,7 +36,7 @@ export default function DashboardPage() {
     return () => clearTimeout(searchTimer.current);
   }, [searchInput]);
 
-  const { data, error, isLoading, mutate } = useSWR(
+  const { data, error, mutate } = useSWR(
     token ? [`links`, page, search, folderId, tagId, sort] : null,
     () => linksAPI.list(token!, page, PAGE_SIZE, search, folderId, tagId, sort)
   );
@@ -49,7 +52,10 @@ export default function DashboardPage() {
   );
 
   const links: LinkItem[] = data?.links ?? [];
+  const loaded = data !== undefined;
   const totalCount: number = data?.total_count ?? 0;
+  const filtering = search !== "" || folderId !== 0 || tagId !== 0;
+  const mode = linkScreenMode({ error: Boolean(error), loaded, total: totalCount, filtering });
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
   const folders = folderData?.folders ?? [];
   const tags = tagData?.tags ?? [];
@@ -132,48 +138,29 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-5">
-      <LinksToolbar
-        search={searchInput}
-        onSearchChange={(v) => setSearchInput(v)}
-        totalCount={totalCount}
-        folders={folders}
-        tags={tags}
-        selectedFolderId={folderId}
-        onFolderChange={(id) => { setFolderId(id); setPage(1); }}
-        selectedTagId={tagId}
-        onTagChange={(id) => { setTagId(id); setPage(1); }}
-        sort={sort}
-        onSortChange={(s) => { setSort(s); setPage(1); }}
-        onExport={handleExport}
-      />
-
-      {/* A failed load is one sentence and a reload: the red rounded box, the emoji and the heading that
-          stood here took a screenshot's worth of space to say "the request did not arrive". */}
-      {error ? (
-        <div className="py-20 text-center">
-          <p className="text-sm text-muted">{t("加载失败，请检查网络后重试。")}</p>
-          <button
-            onClick={() => mutate()}
-            className="mt-4 text-sm font-medium text-brand-ink hover:text-brand"
-          >
-            {t("重新加载")}
-          </button>
-        </div>
-      ) : isLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <LinkCardPlaceholder key={i} />
-          ))}
-        </div>
-      ) : links.length === 0 ? (
-        // One line, like every other empty list. The toolbar above already carries the count and the create
-        // action, so the 64px tile, the heading and the second button that used to stand here said both a
-        // second time - but a blank panel below the toolbar reads as "still loading", which is worse than
-        // either. Two sentences share the line: nothing created yet, and nothing matched the search.
-        <p className="py-10 text-center text-sm text-muted">
-          {search ? t("没有匹配的链接") : t("还没有链接")}
-        </p>
-      ) : (
+      <LinksResults
+        mode={mode}
+        total={loaded ? totalCount : null}
+        toolbar={
+          <LinksToolbar
+            search={searchInput}
+            onSearchChange={(v) => setSearchInput(v)}
+            totalCount={totalCount}
+            folders={folders}
+            tags={tags}
+            selectedFolderId={folderId}
+            onFolderChange={(id) => { setFolderId(id); setPage(1); }}
+            selectedTagId={tagId}
+            onTagChange={(id) => { setTagId(id); setPage(1); }}
+            sort={sort}
+            onSortChange={(s) => { setSort(s); setPage(1); }}
+            onExport={handleExport}
+          />
+        }
+        create={<QuickCreate token={token} onCreated={() => mutate()} />}
+        onRetry={() => mutate()}
+        empty={t("没有匹配的链接")}
+      >
         <div className="space-y-2">
           {/* Select all bar */}
           <div className="flex items-center gap-2 px-1">
@@ -271,7 +258,47 @@ export default function DashboardPage() {
             </div>
           )}
         </div>
-      )}
+      </LinksResults>
+    </div>
+  );
+}
+
+/**
+ * The links screen, minus the requests.
+ *
+ * Create-first when the account has nothing, the list when it has rows, and a labeled load or failure
+ * otherwise. Row skeletons are not drawn once the total is known to be zero.
+ */
+export function LinksResults({
+  mode,
+  total,
+  toolbar,
+  create,
+  onRetry,
+  empty,
+  children,
+}: {
+  mode: ScreenMode;
+  total: number | null;
+  toolbar: ReactNode;
+  create: ReactNode;
+  onRetry: () => void;
+  empty: string;
+  children: ReactNode;
+}) {
+  if (mode === "loading") {
+    return showListSkeletons(mode, total) ? (
+      <div data-skeleton="list" />
+    ) : (
+      <StatusRegion state="loading" />
+    );
+  }
+  if (mode === "error") return <StatusRegion state="error" onRetry={onRetry} />;
+  if (mode === "create") return <>{create}</>;
+  return (
+    <div className="space-y-5">
+      {toolbar}
+      {mode === "nomatch" ? <StatusRegion state="empty" empty={empty} /> : children}
     </div>
   );
 }

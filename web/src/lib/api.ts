@@ -54,6 +54,19 @@ async function readJSON(res: Response, url: string) {
   return res.json();
 }
 
+/** A failed API response. `retryAfter` is the existing Retry-After header, when the server sent one. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly retryAfter: string | null;
+
+  constructor(message: string, status: number, retryAfter: string | null) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.retryAfter = retryAfter;
+  }
+}
+
 async function fetchAPI(path: string, options: FetchOptions = {}) {
   const { token, adminSecret, ...fetchOptions } = options;
   const headers: Record<string, string> = {
@@ -81,10 +94,11 @@ async function fetchAPI(path: string, options: FetchOptions = {}) {
     });
   }
 
+  const retryAfter = res.headers.get("Retry-After");
   const data = await readJSON(res, url);
 
   if (!res.ok) {
-    throw new Error(data.error || `request failed with status ${res.status}`);
+    throw new ApiError(data.error || `request failed with status ${res.status}`, res.status, retryAfter);
   }
 
   return data;

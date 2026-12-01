@@ -1,6 +1,8 @@
 import useSWR from "swr";
 import { analyticsAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
+import { InsightNav } from "@/components/InsightNav";
+import { StatusRegion } from "@/components/StatusRegion";
 import { useT } from "@/lib/i18n";
 // `useI18n` is not re-exported from the "@/lib/i18n" barrel, so it is imported
 // from the context module it is defined in.
@@ -11,7 +13,7 @@ export default function CustomersPage() {
   const { locale } = useI18n();
   const token = getToken();
 
-  const { data, isLoading } = useSWR(
+  const { data, error, mutate } = useSWR(
     token ? "analytics-customers" : null,
     () => analyticsAPI.customers(token!)
   );
@@ -20,13 +22,16 @@ export default function CustomersPage() {
 
   return (
     <div className="space-y-5">
+      <InsightNav current="customers" />
       <div>
-        <h1 className="text-2xl font-bold text-strong">{t("客户")}</h1>
-        <p className="text-sm text-muted mt-1">{t("独立访客统计（按 IP）")}</p>
+        <h1 className="text-2xl font-bold text-strong">{t("独立访客统计（按 IP）")}</h1>
       </div>
 
-      {/* Summary cards. Two numbers, no icon chips: the tinted squares that stood here said nothing the
-          number did not, and the table below already says which two numbers these are. */}
+      {error ? <StatusRegion state="error" onRetry={() => mutate()} /> : null}
+      {!data && !error ? <StatusRegion state="loading" /> : null}
+      {data && customers.length === 0 ? <StatusRegion state="empty" empty={t("暂无访客数据")} /> : null}
+
+      {data && customers.length > 0 ? (
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <div className="rounded-xl border border-line bg-canvas p-5 shadow-sm">
           <p className="text-2xl font-bold text-strong tabular-nums">
@@ -41,9 +46,10 @@ export default function CustomersPage() {
           <p className="mt-0.5 text-sm text-muted">{t("总点击次数")}</p>
         </div>
       </div>
+      ) : null}
 
-      {/* Customer table */}
-      <div className="bg-canvas rounded-xl border border-line shadow-sm overflow-hidden">
+      {data && customers.length > 0 ? (
+      <div className="overflow-hidden rounded-md border border-line bg-canvas">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -55,45 +61,30 @@ export default function CustomersPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i} className="border-b border-gray-50 animate-pulse">
-                    {Array.from({ length: 4 }).map((_, j) => (
-                      <td key={j} className="px-5 py-3"><div className="h-4 bg-muted-surface rounded w-20" /></td>
-                    ))}
-                  </tr>
-                ))
-              ) : customers.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-5 py-16 text-center">
-                    <p className="text-sm text-muted">{t("暂无访客数据")}</p>
+              {customers.map((c: {
+                ip: string;
+                click_count: number;
+                unique_links: number;
+                last_seen: string;
+              }) => (
+                <tr key={c.ip} className="border-b border-line hover:bg-subtle">
+                  <td className="px-5 py-3">
+                    <code className="font-mono text-xs text-body">{c.ip}</code>
+                  </td>
+                  <td className="px-5 py-3">
+                    <span className="font-medium tabular-nums text-strong">{c.click_count}</span>
+                  </td>
+                  <td className="px-5 py-3 tabular-nums text-muted">{c.unique_links}</td>
+                  <td className="px-5 py-3 text-xs text-muted">
+                    {new Date(c.last_seen).toLocaleString(locale === "en" ? "en-US" : "zh-CN")}
                   </td>
                 </tr>
-              ) : (
-                customers.map((c: {
-                  ip: string;
-                  click_count: number;
-                  unique_links: number;
-                  last_seen: string;
-                }) => (
-                  <tr key={c.ip} className="border-b border-line hover:bg-subtle transition">
-                    <td className="px-5 py-3">
-                      <code className="text-body font-mono text-xs">{c.ip}</code>
-                    </td>
-                    <td className="px-5 py-3">
-                      <span className="text-strong font-medium tabular-nums">{c.click_count}</span>
-                    </td>
-                    <td className="px-5 py-3 text-muted tabular-nums">{c.unique_links}</td>
-                    <td className="px-5 py-3 text-muted text-xs">
-                      {new Date(c.last_seen).toLocaleString(locale === "en" ? "en-US" : "zh-CN")}
-                    </td>
-                  </tr>
-                ))
-              )}
+              ))}
             </tbody>
           </table>
         </div>
       </div>
+      ) : null}
     </div>
   );
 }

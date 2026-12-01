@@ -4,8 +4,11 @@ import { toast } from "sonner";
 import { linksAPI, uploadsAPI } from "@/lib/api";
 import type { LinkTarget } from "@/lib/api";
 import { buttonClass } from "@/components/ui/Button";
+import { StatusRegion } from "@/components/StatusRegion";
 import { inputClass } from "@/components/ui/Field";
 import { useT } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n/context";
+import { formatWhen, localeTag } from "@/lib/localeFormat";
 
 /**
  * A row as the form holds it: the API speaks RFC 3339 and the date input speaks days, so `expiresAt` is the
@@ -58,7 +61,8 @@ const expiresWithin = (date: string, days: number) =>
  */
 export function TargetPool({ token, linkId }: { token: string; linkId: number }) {
   const t = useT();
-  const { data, isLoading, mutate } = useSWR<{ targets?: LinkTarget[] }>(
+  const { locale } = useI18n();
+  const { data, error, isLoading, mutate } = useSWR<{ targets?: LinkTarget[] }>(
     ["link-targets", linkId],
     () => linksAPI.targets(token, linkId),
   );
@@ -115,8 +119,12 @@ export function TargetPool({ token, linkId }: { token: string; linkId: number })
     }
   };
 
-  if (isLoading) {
-    return <p className="py-6 text-sm text-muted">{t("加载中...")}</p>;
+  if (error) {
+    return <StatusRegion state="error" onRetry={() => mutate()} />;
+  }
+
+  if (isLoading || !data) {
+    return <StatusRegion state="loading" />;
   }
 
   if (draft) {
@@ -180,6 +188,7 @@ export function TargetPool({ token, linkId }: { token: string; linkId: number })
               />
               <input
                 type="date"
+                lang={localeTag(locale)}
                 value={target.expiresAt}
                 onChange={(e) => update(index, { expiresAt: e.target.value })}
                 title={t("有效期")}
@@ -261,7 +270,7 @@ export function TargetPool({ token, linkId }: { token: string; linkId: number })
                     expiresWithin(target.expiresAt, 3) ? "font-medium text-amber-600" : "text-muted"
                   }`}
                 >
-                  {expired(target.expiresAt) ? t("已过期") : `${t("有效期至")} ${target.expiresAt}`}
+                  {expired(target.expiresAt) ? t("已过期") : `${t("有效期至")} ${formatWhen(target.expiresAt, locale)}`}
                 </span>
               )}
               <span className="shrink-0 text-xs text-muted tabular-nums">

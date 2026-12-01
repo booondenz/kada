@@ -1,5 +1,5 @@
 import { Copy, ExternalLink, Pencil, Trash2, BarChart3, Check, QrCode, Download, X } from "lucide-react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
@@ -29,7 +29,7 @@ interface LinkCardProps {
 
 export function LinkCard({ link, onDelete, selectable, selected, onSelect }: LinkCardProps) {
   const t = useT();
-  const navigate = useNavigate();
+  const analyticsHref = `/dashboard/analytics?link=${link.id}`;
   const [copied, setCopied] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showQR, setShowQR] = useState(false);
@@ -62,14 +62,6 @@ export function LinkCard({ link, onDelete, selectable, selected, onSelect }: Lin
     e.preventDefault();
     e.stopPropagation();
     setShowQR(true);
-  };
-
-  // The card opens the link; the total opens the numbers behind it, which live under 洞察 with every other
-  // reading of the clicks rather than folded away at the bottom of this link's own page.
-  const handleAnalytics = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    navigate(`/dashboard/analytics?link=${link.id}`);
   };
 
   // Generate QR code when modal opens
@@ -105,11 +97,8 @@ export function LinkCard({ link, onDelete, selectable, selected, onSelect }: Lin
               />
             </div>
           )}
-          <Link
-            to={`/dashboard/links/${link.id}`}
-            className="flex-1 min-w-0"
-          >
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-1 items-start justify-between gap-4">
+            <Link to={`/dashboard/links/${link.id}`} className="min-w-0 flex-1">
             {/* Left: Info */}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
@@ -152,20 +141,20 @@ export function LinkCard({ link, onDelete, selectable, selected, onSelect }: Lin
                 <p className="text-xs text-muted mt-1 line-clamp-1">{link.description}</p>
               )}
             </div>
+            </Link>
 
-            {/* Right: Stats & Actions */}
+            {/* Right: Stats & Actions. The count is its own link so it is not nested inside the detail link. */}
             <div className="flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={handleAnalytics}
+              <Link
+                to={analyticsHref}
                 title={t("点击统计")}
-                className="group hidden sm:flex items-center gap-1 rounded-lg px-1.5 py-1 text-sm transition-colors hover:bg-brand-soft"
+                className="group flex items-center gap-1 rounded-lg px-1.5 py-1 text-sm transition-colors hover:bg-brand-soft"
               >
                 <BarChart3 className="w-3.5 h-3.5 text-faint transition-colors group-hover:text-brand-ink" />
                 <span className="font-semibold text-body tabular-nums transition-colors group-hover:text-brand-ink">
                   {link.click_count.toLocaleString()}
                 </span>
-              </button>
+              </Link>
 
               <button
                 onClick={handleShowQR}
@@ -205,7 +194,6 @@ export function LinkCard({ link, onDelete, selectable, selected, onSelect }: Lin
               </button>
             </div>
           </div>
-          </Link>
         </div>
       </div>
 
