@@ -1,5 +1,4 @@
-import { Search, Plus, Folder, Tag, Download } from "lucide-react";
-import { Link } from "react-router";
+import { Search, Folder, Tag, Download } from "lucide-react";
 import { buttonClass } from "@/components/ui/Button";
 import { useT } from "@/lib/i18n";
 
@@ -111,13 +110,6 @@ export function LinksToolbar({
             {t("导出 CSV")}
           </button>
         )}
-        <Link
-          to="/dashboard/links/new"
-          className={buttonClass()}
-        >
-          <Plus className="size-4" />
-          {t("创建")}
-        </Link>
       </div>
     </div>
   );

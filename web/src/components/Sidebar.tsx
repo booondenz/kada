@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "react-router";
 import { useLocation } from "react-router";
 import {
@@ -16,7 +15,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { MORE_NAV, OPERATOR_NAV, PRIMARY_NAV, primaryHrefFor } from "@/components/nav";
+import { NAV_SECTIONS, OPERATOR_NAV, navHrefFor } from "@/components/nav";
 import useSWR from "swr";
 import { adminAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
@@ -59,14 +58,7 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
     { revalidateOnFocus: false, shouldRetryOnError: false },
   );
 
-  const highlighted = primaryHrefFor(pathname);
-  const moreCurrent = MORE_NAV.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
-  const [moreOpen, setMoreOpen] = useState(moreCurrent);
-  const [prevMore, setPrevMore] = useState(moreCurrent);
-  if (moreCurrent !== prevMore) {
-    setPrevMore(moreCurrent);
-    if (moreCurrent) setMoreOpen(true);
-  }
+  const highlighted = navHrefFor(pathname);
 
   const handleClick = () => {
     setTimeout(() => onCloseMobile?.(), 100);
@@ -80,65 +72,43 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
 
   return (
     <aside className="flex h-full w-[240px] shrink-0 flex-col border-r border-line bg-canvas">
-      {/* The wordmark alone. It used to sit next to a filled indigo tile holding the link glyph, which spent
-          the one accent on a logo - the one place in the shell where the accent cannot mean anything. */}
-      <div className="flex h-14 items-center justify-between px-4 border-b border-line">
-        <span className="font-bold text-lg text-strong">Kada</span>
+      <div className="flex h-14 items-center justify-between border-b border-line px-4">
+        <span className="text-lg font-bold text-strong">kada</span>
         {onCloseMobile && (
-          <button onClick={onCloseMobile} className="lg:hidden p-1.5 rounded-lg text-faint hover:bg-muted-surface transition">
+          <button onClick={onCloseMobile} className="rounded-lg p-1.5 text-faint transition hover:bg-muted-surface lg:hidden">
             <X className="size-4" />
           </button>
         )}
       </div>
 
-      {/* Nav */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4">
-        <div data-nav="primary" className="space-y-0.5">
-          {PRIMARY_NAV.map((item) => {
-            const active = highlighted === item.href;
-            const Icon = ICONS[item.href];
-            return (
-              <Link
-                key={item.href}
-                to={item.href}
-                onClick={handleClick}
-                aria-current={active ? "page" : undefined}
-                className={itemClass(active)}
-              >
-                <Icon className={cn("size-4 shrink-0", active && "text-brand-ink")} />
-                <span>{t(item.name)}</span>
-              </Link>
-            );
-          })}
-        </div>
-
-        <details
-          className="mt-6"
-          open={moreOpen}
-          onToggle={(event) => setMoreOpen((event.target as HTMLDetailsElement).open)}
-        >
-          <summary className="cursor-pointer list-none px-3 py-2 text-sm font-medium text-muted hover:text-strong [&::-webkit-details-marker]:hidden">
-            {t("更多")}
-          </summary>
-          <div data-nav="more" className="mt-0.5 space-y-0.5">
-            {MORE_NAV.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-              const Icon = ICONS[item.href];
-              return (
-                <Link
-                  key={item.href}
-                  to={item.href}
-                  onClick={handleClick}
-                  aria-current={active ? "page" : undefined}
-                  className={itemClass(active)}
-                >
-                  <Icon className={cn("size-4 shrink-0", active && "text-brand-ink")} />
-                  <span>{t(item.name)}</span>
-                </Link>
-              );
-            })}
+      <nav data-nav="sidebar" className="flex-1 overflow-y-auto px-3 py-4">
+        {NAV_SECTIONS.map((section, index) => (
+          <div key={section.name ?? "home"} className={cn(index > 0 && "mt-6")}>
+            {section.name ? (
+              <p className="mb-1.5 px-3 text-xs font-medium uppercase tracking-wider text-faint">
+                {t(section.name)}
+              </p>
+            ) : null}
+            <div className="space-y-0.5">
+              {section.items.map((item) => {
+                const active = highlighted === item.href;
+                const Icon = ICONS[item.href];
+                return (
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    onClick={handleClick}
+                    aria-current={active ? "page" : undefined}
+                    className={itemClass(active)}
+                  >
+                    <Icon className={cn("size-4 shrink-0", active && "text-brand-ink")} />
+                    <span>{t(item.name)}</span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
-        </details>
+        ))}
 
         {isOperator ? (
           <div data-nav="operator" className="mt-6">

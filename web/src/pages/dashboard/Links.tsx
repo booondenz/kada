@@ -5,7 +5,7 @@ import { linksAPI, foldersAPI, tagsAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { LinkCard } from "@/components/LinkCard";
 import { LinksToolbar } from "@/components/LinksToolbar";
-import { QuickCreate } from "@/components/QuickCreate";
+import { ShortenForm } from "@/components/ShortenForm";
 import { StatusRegion } from "@/components/StatusRegion";
 import { useT } from "@/lib/i18n";
 import type { LinkItem } from "@/components/LinkCard";
@@ -137,7 +137,15 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-3xl space-y-6 pt-4 sm:pt-8">
+      <ShortenForm
+        token={token}
+        onCreated={() => {
+          if (page !== 1) setPage(1);
+          else mutate();
+        }}
+      />
+      {mode === "create" ? null : (
       <LinksResults
         mode={mode}
         total={loaded ? totalCount : null}
@@ -157,7 +165,7 @@ export default function DashboardPage() {
             onExport={handleExport}
           />
         }
-        create={<QuickCreate token={token} onCreated={() => mutate()} />}
+        create={null}
         onRetry={() => mutate()}
         empty={t("没有匹配的链接")}
       >
@@ -259,6 +267,7 @@ export default function DashboardPage() {
           )}
         </div>
       </LinksResults>
+      )}
     </div>
   );
 }
@@ -266,8 +275,9 @@ export default function DashboardPage() {
 /**
  * The links screen, minus the requests.
  *
- * Create-first when the account has nothing, the list when it has rows, and a labeled load or failure
- * otherwise. Row skeletons are not drawn once the total is known to be zero.
+ * The list under the shortener: loading, a failed request, a filter that matched nothing, or the rows.
+ * An account with no links does not render this. Row skeletons are not drawn once the total is known
+ * to be zero.
  */
 export function LinksResults({
   mode,

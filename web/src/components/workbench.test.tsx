@@ -30,19 +30,26 @@ const link = {
 };
 
 describe("workbench shell", () => {
-  it("highlights statistics while events stays under More", () => {
-    const html = shell(<Sidebar />, "/dashboard/events");
-    const primary = html.slice(html.indexOf('data-nav="primary"'), html.indexOf('data-nav="more"'));
+  it("lists events and customers as their own rows, with no More section", () => {
+    const html = shell(<Sidebar />, "/dashboard/customers");
 
-    expect(primary).toContain('href="/dashboard/analytics"');
-    expect(primary).toContain("bg-brand-soft");
-    expect(primary).not.toContain('href="/dashboard/events"');
-    expect(primary).not.toContain('href="/dashboard/folders"');
+    expect(html).not.toContain("更多");
+    expect(html).toContain('href="/dashboard/analytics"');
     expect(html).toContain('href="/dashboard/events"');
-    expect(html).toContain('href="/dashboard/folders"');
+    expect(html).toContain('href="/dashboard/customers"');
     expect(html).toContain('href="/dashboard/targets"');
+    expect(html).toContain('href="/dashboard/folders"');
     expect(html).not.toContain("运营");
     expect(html).not.toContain("备案与隐私");
+
+    const before = (href: string) => {
+      const at = html.indexOf(`href="${href}"`);
+      return html.slice(Math.max(0, at - 500), at);
+    };
+    expect(before("/dashboard/customers")).toContain('aria-current="page"');
+    expect(before("/dashboard/customers")).toContain("bg-brand-soft");
+    expect(before("/dashboard/analytics")).not.toContain('aria-current="page"');
+    expect(before("/dashboard/events")).not.toContain('aria-current="page"');
   });
 
   it("sends a card's click count to that link's statistics", () => {
@@ -71,7 +78,7 @@ describe("workbench shell", () => {
       />,
     );
     expect(html).toContain('aria-label="导出 CSV"');
-    expect(html).toContain("bg-brand");
+    expect(html).not.toContain('href="/dashboard/links/new"');
   });
 
   it("shows both filing numbers in the main column without a click", () => {

@@ -1,7 +1,6 @@
 import useSWR from "swr";
 import { analyticsAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
-import { InsightNav } from "@/components/InsightNav";
 import { StatusRegion } from "@/components/StatusRegion";
 import { useT } from "@/lib/i18n";
 // `useI18n` is not re-exported from the "@/lib/i18n" barrel, so it is imported
@@ -22,7 +21,6 @@ export default function CustomersPage() {
 
   return (
     <div className="space-y-5">
-      <InsightNav current="customers" />
       <div>
         <h1 className="text-2xl font-bold text-strong">{t("独立访客统计（按 IP）")}</h1>
       </div>
