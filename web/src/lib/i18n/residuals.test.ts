@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { LANGUAGES } from "@/pages/dashboard/Api";
 import { en, zh } from "./dictionary";
 import { translate } from "./index";
 
@@ -22,11 +21,10 @@ describe("i18n residuals", () => {
     expect(zh["去 UTM 模板页创建"]).not.toContain("去UTM");
   });
 
-  it("uses a translated title inside the API examples", () => {
-    for (const language of LANGUAGES) {
-      const example = language.example("https://kada.click", "Example");
-      expect(example).toContain("Example");
-      expect(example).not.toContain("示例");
-    }
+  it("translates the shorten API intro without leaving the token word in Chinese", () => {
+    const intro = "从你自己的程序创建短链。每个请求在 Authorization 头里带上 Bearer 令牌，令牌在下面创建。";
+    expect(en[intro]).not.toContain("令牌");
+    expect(translate("en", intro)).toContain("Bearer");
+    expect(zh[intro]).toContain("令牌");
   });
 });
