@@ -82,8 +82,15 @@ export function ClicksChart({ daily, quiet }: { daily: DayCount[]; quiet?: strin
         <path d={area} fill={`url(#${gradientId})`} />
         <path d={line} fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
         {coords.map((point, index) =>
-          index % labelEvery === 0 ? (
-            <text key={point.day.date} x={point.x} y={height - 8} textAnchor="middle" className="fill-faint" fontSize="11">
+          index % labelEvery === 0 || index === coords.length - 1 ? (
+            <text
+              key={point.day.date}
+              x={point.x}
+              y={height - 8}
+              textAnchor={index === coords.length - 1 ? "end" : "middle"}
+              className="fill-faint"
+              fontSize="11"
+            >
               {`${point.day.date.slice(5, 7)}/${point.day.date.slice(8, 10)}`}
             </text>
           ) : null,
