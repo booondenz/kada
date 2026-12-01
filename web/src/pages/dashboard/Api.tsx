@@ -1,273 +1,537 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { Copy, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { tokensAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { Button } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { cn } from "@/lib/utils";
 import { StatusRegion } from "@/components/StatusRegion";
 import { useT } from "@/lib/i18n";
 
 const BASE = typeof window === "undefined" ? "https://kada.click" : window.location.origin;
 
 /**
- * The API page: what the endpoints are, how to call them from the language you write in, and the tokens
- * that reach them.
+ * The shorten API, as `POST /api/links` actually behaves.
  *
- * It is a documentation page before it is a token manager, because the question that brings somebody here
- * is "how do I call this" and the token is the answer to the second half of it. The examples are text, not
- * a playground: a playground would need its own backend and would teach nothing a copy-paste does not.
+ * The page is the contract: method, path, the fields the handler reads, the fields it writes back, and
+ * the status codes it returns. It does not include a call sample. A sample would have to pick one
+ * language and would drift from the handler the first time a status moved; the tables are the handler.
  *
- * One example per language, and each one is a complete program or a complete fetch - a snippet that leaves
- * out the imports is the snippet that costs the reader ten minutes with a compiler.
+ * A star on a request field means a successful create needs it. original_url is the exception upload_id
+ * can stand in for. A star on a response field means the JSON always includes it. A star does not mean
+ * the failure is a 400: validation the service returns as a plain error — a bad address, a short code,
+ * an expiry, a folder — is mapped to 500. Only a body that will not bind, an upload that is not yours,
+ * and a blocked category are 400. The status table says which is which.
  */
 
-/** Templates are indented with the file; this strips the four spaces that belong to the source. */
-const code = (text: string) => text.replace(/^ {4}/gm, "").trim();
+export type ApiField = {
+  name: string;
+  required: boolean;
+  type: string;
+  /** Chinese source for the format cell. Empty renders a dash. */
+  format: string;
+  description: string;
+  /** A single example value, shown as text. Not a program. */
+  example: string;
+};
 
-type Language = { id: string; label: string; example: (base: string, title: string) => string };
+export type ApiStatus = {
+  code: number;
+  description: string;
+};
 
-export const LANGUAGES: Language[] = [
+export const SHORTEN_METHOD = "POST";
+export const SHORTEN_PATH = "/api/links";
+
+export const REQUEST_FIELDS: ApiField[] = [
   {
-    id: "curl",
-    label: "cURL",
-    example: (base, title) =>
-      code(`
-    curl -X POST ${base}/api/links \\
-      -H "Authorization: Bearer kada_your_token" \\
-      -H "Content-Type: application/json" \\
-      -d '{"original_url":"https://example.com/some/long/page","title":"${title}"}'
-    `),
+    name: "Authorization",
+    required: true,
+    type: "String",
+    format: "Bearer <令牌>",
+    description: "已签发的令牌。本页创建的以 kada_ 开头；浏览器会话的 JWT 同样可用。",
+    example: "Bearer kada_…",
   },
   {
-    id: "go",
-    label: "Go",
-    example: (base, title) =>
-      code(`
-    package main
-
-    import (
-        "encoding/json"
-        "fmt"
-        "net/http"
-        "strings"
-    )
-
-    func main() {
-        body := strings.NewReader(\`{"original_url":"https://example.com/some/long/page","title":"${title}"}\`)
-        req, _ := http.NewRequest("POST", "${base}/api/links", body)
-        req.Header.Set("Authorization", "Bearer kada_your_token")
-        req.Header.Set("Content-Type", "application/json")
-
-        res, err := http.DefaultClient.Do(req)
-        if err != nil {
-            panic(err)
-        }
-        defer res.Body.Close()
-
-        var out struct {
-            Link struct {
-                ShortURL string \`json:"short_url"\`
-            } \`json:"link"\`
-        }
-        json.NewDecoder(res.Body).Decode(&out)
-        fmt.Println(out.Link.ShortURL)
-    }
-    `),
+    name: "Content-Type",
+    required: true,
+    type: "String",
+    format: "application/json",
+    description: "请求体的媒体类型。",
+    example: "application/json",
   },
   {
-    id: "c",
-    label: "C",
-    example: (base, title) =>
-      code(`
-    #include <curl/curl.h>
-
-    int main(void) {
-        CURL *curl = curl_easy_init();
-        struct curl_slist *headers = NULL;
-        headers = curl_slist_append(headers, "Authorization: Bearer kada_your_token");
-        headers = curl_slist_append(headers, "Content-Type: application/json");
-
-        curl_easy_setopt(curl, CURLOPT_URL, "${base}/api/links");
-        curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
-        curl_easy_setopt(curl, CURLOPT_POSTFIELDS,
-                         "{\\"original_url\\":\\"https://example.com/some/long/page\\",\\"title\\":\\"${title}\\"}");
-
-        CURLcode rc = curl_easy_perform(curl);
-        curl_slist_free_all(headers);
-        curl_easy_cleanup(curl);
-        return rc == CURLE_OK ? 0 : 1;
-    }
-    `),
+    name: "original_url",
+    required: true,
+    type: "String",
+    format: "http:// 或 https://，最长 2048，不能指向内网",
+    description: "要缩短的地址。设置了 upload_id 时改用那个文件的地址；两者都没有则创建失败。",
+    example: "https://example.com",
   },
   {
-    id: "cpp",
-    label: "C++",
-    example: (base, title) =>
-      code(`
-    #include <curl/curl.h>
-
-    int main() {
-        CURL *curl = curl_easy_init();
-        struct curl_slist *headers = nullptr;
-        headers = curl_slist_append(headers, "Authorization: Bearer kada_your_token");
-        headers = curl_slist_append(headers, "Content-Type: application/json");
-
-        const char *payload =
-            R"({"original_url":"https://example.com/some/long/page","title":"${title}"})";
-
-        curl_easy_setopt(curl, CURLOPT_URL, "${base}/api/links");
-        curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
-        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, payload);
-
-        CURLcode rc = curl_easy_perform(curl);
-        curl_slist_free_all(headers);
-        curl_easy_cleanup(curl);
-        return rc == CURLE_OK ? 0 : 1;
-    }
-    `),
+    name: "upload_id",
+    required: false,
+    type: "Number",
+    format: "正整数",
+    description: "用你上传的文件作为目标。文件不存在或不属于你时返回 400。",
+    example: "12",
   },
   {
-    id: "java",
-    label: "Java",
-    example: (base, title) =>
-      code(`
-    import java.net.URI;
-    import java.net.http.HttpClient;
-    import java.net.http.HttpRequest;
-    import java.net.http.HttpResponse;
-
-    var client = HttpClient.newHttpClient();
-    var payload = """
-        {"original_url":"https://example.com/some/long/page","title":"${title}"}
-        """;
-
-    var request = HttpRequest.newBuilder(URI.create("${base}/api/links"))
-        .header("Authorization", "Bearer kada_your_token")
-        .header("Content-Type", "application/json")
-        .POST(HttpRequest.BodyPublishers.ofString(payload))
-        .build();
-
-    var response = client.send(request, HttpResponse.BodyHandlers.ofString());
-    System.out.println(response.body());
-    `),
+    name: "short_code",
+    required: false,
+    type: "String",
+    format: "[A-Za-z0-9_-]{4,20}",
+    description: "自定义短码。省略时生成 12 位十六进制。格式不对或已被占用时创建失败。",
+    example: "my-link",
   },
   {
-    id: "python",
-    label: "Python",
-    example: (base, title) =>
-      code(`
-    import requests
-
-    res = requests.post(
-        "${base}/api/links",
-        headers={"Authorization": "Bearer kada_your_token"},
-        json={"original_url": "https://example.com/some/long/page", "title": "${title}"},
-        timeout=10,
-    )
-    print(res.json()["link"]["short_url"])
-    `),
+    name: "title",
+    required: false,
+    type: "String",
+    format: "最长 500",
+    description: "标题",
+    example: "Kada",
   },
   {
-    id: "rust",
-    label: "Rust",
-    example: (base, title) =>
-      code(`
-    fn main() -> Result<(), Box<dyn std::error::Error>> {
-        let client = reqwest::blocking::Client::new();
-        let res: serde_json::Value = client
-            .post("${base}/api/links")
-            .bearer_auth("kada_your_token")
-            .json(&serde_json::json!({
-                "original_url": "https://example.com/some/long/page",
-                "title": "${title}"
-            }))
-            .send()?
-            .json()?;
-
-        println!("{}", res["link"]["short_url"]);
-        Ok(())
-    }
-    `),
+    name: "description",
+    required: false,
+    type: "String",
+    format: "文本",
+    description: "描述",
+    example: "—",
   },
   {
-    id: "javascript",
-    label: "JavaScript",
-    example: (base, title) =>
-      code(`
-    const res = await fetch("${base}/api/links", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer kada_your_token",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        original_url: "https://example.com/some/long/page",
-        title: "${title}",
-      }),
-    });
-
-    const { link } = await res.json();
-    console.log(link.short_url);
-    `),
+    name: "image_url",
+    required: false,
+    type: "String",
+    format: "文本",
+    description: "预览图地址",
+    example: "https://example.com/cover.png",
   },
   {
-    id: "typescript",
-    label: "TypeScript",
-    example: (base, title) =>
-      code(`
-    type Created = { link: { short_url: string } };
-
-    const res = await fetch("${base}/api/links", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer kada_your_token",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        original_url: "https://example.com/some/long/page",
-        title: "${title}",
-      }),
-    });
-
-    const { link }: Created = await res.json();
-    console.log(link.short_url);
-    `),
+    name: "domain",
+    required: false,
+    type: "String",
+    format: "最长 255，省略时为 kada.click",
+    description: "短链使用的域名",
+    example: "kada.click",
   },
   {
-    id: "csharp",
-    label: "C#",
-    example: (base, title) =>
-      code(`
-    using System.Net.Http.Headers;
-    using System.Text;
-
-    using var http = new HttpClient();
-    http.DefaultRequestHeaders.Authorization =
-        new AuthenticationHeaderValue("Bearer", "kada_your_token");
-
-    var payload = """
-        {"original_url":"https://example.com/some/long/page","title":"${title}"}
-        """;
-
-    var response = await http.PostAsync(
-        "${base}/api/links",
-        new StringContent(payload, Encoding.UTF8, "application/json"));
-
-    Console.WriteLine(await response.Content.ReadAsStringAsync());
-    `),
+    name: "password",
+    required: false,
+    type: "String",
+    format: "文本，超过 72 字节会截断",
+    description: "访问密码。响应只返回 has_password，不返回密码。",
+    example: "—",
+  },
+  {
+    name: "expires_at",
+    required: false,
+    type: "String",
+    format: "RFC 3339",
+    description: "过期时间。格式不对时创建失败。",
+    example: "2026-12-31T00:00:00Z",
+  },
+  {
+    name: "folder_id",
+    required: false,
+    type: "Number",
+    format: "你名下的文件夹编号",
+    description: "放进这个文件夹。文件夹不是你的时创建失败。",
+    example: "3",
+  },
+  {
+    name: "tag_ids",
+    required: false,
+    type: "Number[]",
+    format: "你名下的标签编号",
+    description: "打上这些标签。不属于你的标签会被忽略。",
+    example: "1, 2",
+  },
+  {
+    name: "utm_source",
+    required: false,
+    type: "String",
+    format: "最长 255",
+    description: "营销来源",
+    example: "newsletter",
+  },
+  {
+    name: "utm_medium",
+    required: false,
+    type: "String",
+    format: "最长 255",
+    description: "营销媒介",
+    example: "email",
+  },
+  {
+    name: "utm_campaign",
+    required: false,
+    type: "String",
+    format: "最长 255",
+    description: "营销活动",
+    example: "spring",
+  },
+  {
+    name: "utm_term",
+    required: false,
+    type: "String",
+    format: "最长 255",
+    description: "营销关键词",
+    example: "shoes",
+  },
+  {
+    name: "utm_content",
+    required: false,
+    type: "String",
+    format: "最长 255",
+    description: "营销内容",
+    example: "banner",
+  },
+  {
+    name: "ios_url",
+    required: false,
+    type: "String",
+    format: "文本",
+    description: "随链接保存的 iOS 地址",
+    example: "https://example.com/ios",
+  },
+  {
+    name: "android_url",
+    required: false,
+    type: "String",
+    format: "文本",
+    description: "随链接保存的 Android 地址",
+    example: "https://example.com/android",
   },
 ];
+
+export const SUCCESS_FIELDS: ApiField[] = [
+  {
+    name: "link",
+    required: true,
+    type: "Object",
+    format: "",
+    description: "创建成功时返回的链接",
+    example: "—",
+  },
+  {
+    name: "link.id",
+    required: true,
+    type: "Number",
+    format: "整数",
+    description: "链接编号",
+    example: "42",
+  },
+  {
+    name: "link.short_code",
+    required: true,
+    type: "String",
+    format: "[A-Za-z0-9_-]{4,20}",
+    description: "短码",
+    example: "a1b2c3d4e5f6",
+  },
+  {
+    name: "link.short_url",
+    required: true,
+    type: "String",
+    format: "https://{域名}/r/{短码}",
+    description: "短链",
+    example: "https://kada.click/r/a1b2c3d4e5f6",
+  },
+  {
+    name: "link.original_url",
+    required: true,
+    type: "String",
+    format: "http:// 或 https://",
+    description: "原始地址",
+    example: "https://example.com",
+  },
+  {
+    name: "link.title",
+    required: true,
+    type: "String",
+    format: "可为 null",
+    description: "标题",
+    example: "—",
+  },
+  {
+    name: "link.description",
+    required: true,
+    type: "String",
+    format: "可为 null",
+    description: "描述",
+    example: "—",
+  },
+  {
+    name: "link.image_url",
+    required: true,
+    type: "String",
+    format: "可为 null",
+    description: "预览图地址",
+    example: "—",
+  },
+  {
+    name: "link.domain",
+    required: true,
+    type: "String",
+    format: "",
+    description: "短链使用的域名",
+    example: "kada.click",
+  },
+  {
+    name: "link.click_count",
+    required: true,
+    type: "Number",
+    format: "整数",
+    description: "点击次数。新建时为 0。",
+    example: "0",
+  },
+  {
+    name: "link.is_active",
+    required: true,
+    type: "Boolean",
+    format: "true / false",
+    description: "是否仍在跳转",
+    example: "true",
+  },
+  {
+    name: "link.blocked_at",
+    required: true,
+    type: "String",
+    format: "RFC 3339，可为 null",
+    description: "被停用的时间。新建时为 null。",
+    example: "—",
+  },
+  {
+    name: "link.blocked_reason",
+    required: true,
+    type: "String",
+    format: "可为 null",
+    description: "停用原因。新建时为 null。",
+    example: "—",
+  },
+  {
+    name: "link.expires_at",
+    required: true,
+    type: "String",
+    format: "RFC 3339，可为 null",
+    description: "过期时间。没有设置时为 null。",
+    example: "—",
+  },
+  {
+    name: "link.created_at",
+    required: true,
+    type: "String",
+    format: "RFC 3339",
+    description: "创建时间",
+    example: "2026-12-01T00:00:00Z",
+  },
+  {
+    name: "link.updated_at",
+    required: true,
+    type: "String",
+    format: "RFC 3339",
+    description: "更新时间",
+    example: "2026-12-01T00:00:00Z",
+  },
+  {
+    name: "link.folder_id",
+    required: true,
+    type: "Number",
+    format: "可为 null",
+    description: "文件夹编号。没有文件夹时为 null。",
+    example: "—",
+  },
+  {
+    name: "link.folder_name",
+    required: true,
+    type: "String",
+    format: "可为 null",
+    description: "文件夹名称。没有文件夹时为 null。",
+    example: "—",
+  },
+  {
+    name: "link.tags",
+    required: true,
+    type: "Array",
+    format: "{id, name, color}，没有时是空数组",
+    description: "标签",
+    example: "—",
+  },
+  {
+    name: "link.has_password",
+    required: true,
+    type: "Boolean",
+    format: "true / false",
+    description: "是否设置了访问密码",
+    example: "false",
+  },
+  {
+    name: "link.utm_source",
+    required: false,
+    type: "String",
+    format: "省略时不返回",
+    description: "营销来源",
+    example: "newsletter",
+  },
+  {
+    name: "link.utm_medium",
+    required: false,
+    type: "String",
+    format: "省略时不返回",
+    description: "营销媒介",
+    example: "email",
+  },
+  {
+    name: "link.utm_campaign",
+    required: false,
+    type: "String",
+    format: "省略时不返回",
+    description: "营销活动",
+    example: "spring",
+  },
+  {
+    name: "link.utm_term",
+    required: false,
+    type: "String",
+    format: "省略时不返回",
+    description: "营销关键词",
+    example: "shoes",
+  },
+  {
+    name: "link.utm_content",
+    required: false,
+    type: "String",
+    format: "省略时不返回",
+    description: "营销内容",
+    example: "banner",
+  },
+  {
+    name: "link.ios_url",
+    required: false,
+    type: "String",
+    format: "省略时不返回",
+    description: "随链接保存的 iOS 地址",
+    example: "—",
+  },
+  {
+    name: "link.android_url",
+    required: false,
+    type: "String",
+    format: "省略时不返回",
+    description: "随链接保存的 Android 地址",
+    example: "—",
+  },
+  {
+    name: "link.targets",
+    required: false,
+    type: "Array",
+    format: "{id, url, label, weight, daily_quota, enabled, kind, expires_at, clicks}，没有目标时不返回",
+    description: "分流目标。创建时通常还没有，此时不返回。",
+    example: "—",
+  },
+];
+
+export const FAILURE_FIELDS: ApiField[] = [
+  {
+    name: "error",
+    required: true,
+    type: "String",
+    format: "文本",
+    description: "错误信息",
+    example: "too many requests, please try again later",
+  },
+  {
+    name: "retry_after_seconds",
+    required: false,
+    type: "Number",
+    format: "秒，仅 429 返回",
+    description: "建议再等待的秒数",
+    example: "60",
+  },
+];
+
+export const STATUS_CODES: ApiStatus[] = [
+  {
+    code: 201,
+    description: "短链已创建。响应体是 link 对象。",
+  },
+  {
+    code: 400,
+    description: "请求被拒绝：JSON 无法解析、上传的文件不存在或不属于你，或目标属于被禁止的类别。",
+  },
+  {
+    code: 401,
+    description: "没有令牌，或令牌格式不对、无效或已过期。",
+  },
+  {
+    code: 429,
+    description: "同一地址每分钟超过 120 次，或这个账号 10 分钟内创建了 5 条、一天内创建了 20 条。",
+  },
+  {
+    code: 500,
+    description:
+      "创建没有完成。目标不是 http 或 https、短码不合法或已被占用、过期时间不是 RFC 3339、文件夹不存在，以及服务器内部错误，都是这个状态。",
+  },
+];
+
+function dash(value: string) {
+  return value === "" ? "—" : value;
+}
+
+function FieldTable({ rows, label }: { rows: ApiField[]; label: string }) {
+  const t = useT();
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[56rem] text-sm" aria-labelledby={label}>
+        <thead>
+          <tr className="border-b border-line bg-subtle">
+            <th className="w-10 px-4 py-3 text-left text-xs font-medium text-danger" aria-label={t("必填")}>
+              *
+            </th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-muted">{t("参数名")}</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-muted">{t("字段类型")}</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-muted">{t("格式")}</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-muted">{t("说明")}</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-muted">{t("示例")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.name} data-field={row.name} className="border-b border-line last:border-0">
+              <td className="px-4 py-3 font-semibold text-danger">{row.required ? "*" : ""}</td>
+              <td className="px-4 py-3">
+                <code className="font-mono text-xs text-body">{row.name}</code>
+              </td>
+              <td className="whitespace-nowrap px-4 py-3 text-body">{row.type}</td>
+              <td className="px-4 py-3 text-xs text-muted">{row.format ? t(row.format) : "—"}</td>
+              <td className="px-4 py-3 text-body">{t(row.description)}</td>
+              <td className="px-4 py-3 font-mono text-xs text-muted">{dash(row.example)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function DocCard({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section data-section={id} className="overflow-hidden rounded-xl border border-line bg-canvas" aria-labelledby={id}>
+      <h2 id={id} className="border-b border-line px-5 py-3 text-sm font-semibold text-strong">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
 
 export default function ApiPage() {
   const t = useT();
   const token = getToken();
-  const [language, setLanguage] = useState(LANGUAGES[0].id);
-  const active = LANGUAGES.find((item) => item.id === language) ?? LANGUAGES[0];
-  const snippet = active.example(BASE, t("示例"));
 
   const { data: tokenData, error: tokenError, mutate: mutateTokens } = useSWR(token ? "api-tokens" : null, () =>
     tokensAPI.list(token!),
@@ -310,65 +574,70 @@ export default function ApiPage() {
   };
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
-        title={t("用令牌调用接口，在你自己的程序里创建短链、读取统计。")}
+        title={t("短链接口")}
+        description={t("从你自己的程序创建短链。每个请求在 Authorization 头里带上 Bearer 令牌，令牌在下面创建。")}
       />
 
-      <section className="rounded-xl border border-line bg-canvas p-5">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <h2 className="text-sm font-semibold text-strong">{t("接口地址")}</h2>
-            <p className="mt-1 font-mono text-sm text-body">{BASE}/api</p>
-          </div>
-          <div>
-            <h2 className="text-sm font-semibold text-strong">{t("认证方式")}</h2>
-            <p className="mt-1 text-sm text-body">
-              {t("每个请求带上 Authorization: Bearer <令牌>。令牌在下面创建，只显示一次。")}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="space-y-3 rounded-xl border border-line bg-canvas p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-strong">{t("示例代码")}</h2>
-          <button
-            onClick={() => copy(snippet)}
-            className="inline-flex items-center gap-1 text-xs text-muted transition-colors hover:text-strong"
+      <div>
+        <h2 className="text-sm font-semibold text-strong">{t("创建短链")}</h2>
+        <p className="mt-2 flex flex-wrap items-center gap-2">
+          <span
+            data-method={SHORTEN_METHOD}
+            className="rounded-md bg-brand-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-ink"
           >
-            <Copy className="size-3" />
-            {t("复制")}
-          </button>
+            {SHORTEN_METHOD}
+          </span>
+          <code data-path={SHORTEN_PATH} className="font-mono text-sm text-body">
+            {BASE}
+            {SHORTEN_PATH}
+          </code>
+        </p>
+      </div>
+
+      <DocCard id="api-request" title={t("请求参数")}>
+        <FieldTable rows={REQUEST_FIELDS} label="api-request" />
+      </DocCard>
+
+      <DocCard id="api-success" title={t("响应（成功）")}>
+        <FieldTable rows={SUCCESS_FIELDS} label="api-success" />
+      </DocCard>
+
+      <DocCard id="api-failure" title={t("响应（失败）")}>
+        <FieldTable rows={FAILURE_FIELDS} label="api-failure" />
+      </DocCard>
+
+      <DocCard id="api-status" title={t("状态码")}>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm" aria-labelledby="api-status">
+            <thead>
+              <tr className="border-b border-line bg-subtle">
+                <th className="w-28 px-4 py-3 text-left text-xs font-medium text-muted">{t("状态码")}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted">{t("说明")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {STATUS_CODES.map((status) => (
+                <tr key={status.code} data-status={status.code} className="border-b border-line last:border-0">
+                  <td className="px-4 py-3">
+                    <span
+                      className={
+                        status.code === 201
+                          ? "inline-flex rounded-md bg-brand-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-ink"
+                          : "font-mono text-xs font-semibold text-danger"
+                      }
+                    >
+                      {status.code}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-body">{t(status.description)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-
-        {/* One row of languages: it is a choice between equals, and a select would hide how many there
-            are behind a click. */}
-        <div className="flex flex-wrap gap-1" role="group" aria-label={t("示例代码")}>
-          {LANGUAGES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={item.id === active.id}
-              onClick={() => setLanguage(item.id)}
-              className={cn(
-                "h-7 rounded-md px-2.5 text-xs font-medium transition-colors",
-                item.id === active.id
-                  ? "bg-brand-soft text-brand-ink"
-                  : "text-muted hover:bg-muted-surface hover:text-strong",
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        <pre className="overflow-x-auto rounded-lg border border-line bg-subtle p-3 text-xs leading-relaxed text-body">
-          <code>{snippet}</code>
-        </pre>
-
-        <p className="text-xs text-muted">{t("把 kada_your_token 换成你自己的令牌。")}</p>
-      </section>
+      </DocCard>
 
       <section className="space-y-3 rounded-xl border border-line bg-canvas p-5">
         <div>
