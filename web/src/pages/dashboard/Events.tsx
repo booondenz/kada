@@ -6,7 +6,6 @@ import { getToken } from "@/lib/auth";
 import { safeHref } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/context";
-import { InsightNav } from "@/components/InsightNav";
 import { StatusRegion } from "@/components/StatusRegion";
 
 function parseReferer(referer: string): { isAction: boolean; action?: string; refererUrl?: string } {
@@ -54,7 +53,6 @@ export default function EventsPage() {
 
   return (
     <div className="space-y-5">
-      <InsightNav current="events" />
       <div>
         <h1 className="text-2xl font-bold text-strong">{t("点击事件与平台行为记录")}</h1>
       </div>

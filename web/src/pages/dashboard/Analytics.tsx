@@ -4,14 +4,13 @@ import { ArrowLeft } from "lucide-react";
 import { analyticsAPI, linksAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
-import { InsightNav } from "@/components/InsightNav";
 import { StatusRegion } from "@/components/StatusRegion";
 import { analyticsPhase, type AnalyticsPhase } from "@/pages/dashboard/screenState";
 
 /**
- * Statistics is the hub for the numbers, and the way into events and customers.
+ * Statistics: the numbers behind the clicks.
  *
- * A failed request stays a failure. It does not become a row of zeros.
+ * Events and customers are their own pages. A failed request stays a failure. It does not become a row of zeros.
  */
 export default function AnalyticsPage() {
   const t = useT();
@@ -170,7 +169,6 @@ export function AnalyticsView({
 
   return (
     <div className="space-y-6">
-      <InsightNav current="overview" linkId={linkId} />
       {header}
       {phase === "loading" ? <StatusRegion state="loading" /> : null}
       {phase === "error" ? (

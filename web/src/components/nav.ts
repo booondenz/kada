@@ -1,9 +1,8 @@
 /**
- * Primary navigation for the tool-first shell.
+ * Sidebar entries, back as their own rows.
  *
- * The route table does not change. Demoted pages stay at their old URLs and are reached from More, from
- * the statistics tabs, or from a link's own page. The highlight follows the primary item that owns the
- * page: events and customers belong with statistics, because that is the hub they were taken out of.
+ * Events, customers, and routing used to sit with statistics under one highlight and a More disclosure.
+ * They are separate pages again: each row highlights itself, and nothing is tucked under 更多.
  */
 
 export interface NavEntry {
@@ -11,36 +10,51 @@ export interface NavEntry {
   href: string;
 }
 
-export const PRIMARY_NAV: readonly NavEntry[] = [
-  { name: "链接", href: "/dashboard" },
-  { name: "统计", href: "/dashboard/analytics" },
-  { name: "域名", href: "/dashboard/domains" },
-  { name: "API", href: "/dashboard/api" },
-];
+export interface NavSection {
+  name?: string;
+  items: readonly NavEntry[];
+}
 
-export const MORE_NAV: readonly NavEntry[] = [
-  { name: "事件", href: "/dashboard/events" },
-  { name: "客户", href: "/dashboard/customers" },
-  { name: "分流", href: "/dashboard/targets" },
-  { name: "文件夹", href: "/dashboard/folders" },
-  { name: "标签", href: "/dashboard/tags" },
-  { name: "UTM 模板", href: "/dashboard/utm" },
+export const NAV_SECTIONS: readonly NavSection[] = [
+  {
+    items: [
+      { name: "链接", href: "/dashboard" },
+      { name: "域名", href: "/dashboard/domains" },
+    ],
+  },
+  {
+    name: "洞察",
+    items: [
+      { name: "统计", href: "/dashboard/analytics" },
+      { name: "事件", href: "/dashboard/events" },
+      { name: "客户", href: "/dashboard/customers" },
+      { name: "分流", href: "/dashboard/targets" },
+    ],
+  },
+  {
+    name: "资源管理",
+    items: [
+      { name: "文件夹", href: "/dashboard/folders" },
+      { name: "标签", href: "/dashboard/tags" },
+      { name: "UTM 模板", href: "/dashboard/utm" },
+      { name: "API", href: "/dashboard/api" },
+    ],
+  },
 ];
 
 export const OPERATOR_NAV: NavEntry = { name: "运营", href: "/dashboard/moderation" };
 
-/** The primary item that should look selected, or null when the page lives only under More. */
-export function primaryHrefFor(pathname: string): string | null {
+/** The row that should look selected, or null when the path is not in the sidebar. */
+export function navHrefFor(pathname: string): string | null {
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/links")) return "/dashboard";
-  if (
-    pathname === "/dashboard/analytics" ||
-    pathname.startsWith("/dashboard/events") ||
-    pathname.startsWith("/dashboard/customers")
-  ) {
-    return "/dashboard/analytics";
+  for (const section of NAV_SECTIONS) {
+    for (const item of section.items) {
+      if (item.href === "/dashboard") continue;
+      if (pathname === item.href || pathname.startsWith(`${item.href}/`)) return item.href;
+    }
   }
-  if (pathname.startsWith("/dashboard/domains")) return "/dashboard/domains";
-  if (pathname.startsWith("/dashboard/api")) return "/dashboard/api";
-  if (pathname.startsWith("/dashboard/moderation")) return OPERATOR_NAV.href;
+  if (pathname === OPERATOR_NAV.href || pathname.startsWith(`${OPERATOR_NAV.href}/`)) {
+    return OPERATOR_NAV.href;
+  }
   return null;
 }
