@@ -153,9 +153,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           {/* 所有页面统一布局：居中 + 边距 */}
           <div className="mx-auto max-w-5xl px-4 sm:px-6 py-4 sm:py-6">
             {children}
-            <MainFilings />
           </div>
         </main>
+        <MainFilings />
       </div>
     </div>
   );

@@ -42,6 +42,7 @@ describe("workbench shell", () => {
     expect(html).toContain('href="/dashboard/folders"');
     expect(html).toContain('href="/dashboard/targets"');
     expect(html).not.toContain("运营");
+    expect(html).not.toContain("备案与隐私");
   });
 
   it("sends a card's click count to that link's statistics", () => {
@@ -80,5 +81,6 @@ describe("workbench shell", () => {
     expect(html).not.toContain("hidden");
     expect(html).toContain('href="https://beian.miit.gov.cn/"');
     expect(html).toContain("beian.mps.gov.cn");
+    expect(html).not.toContain("border-t");
   });
 });
