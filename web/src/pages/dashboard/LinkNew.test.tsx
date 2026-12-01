@@ -24,6 +24,9 @@ describe("create form", () => {
     expect(html).toContain("缩短");
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain("自定义URL");
+    expect(html).not.toContain("上传文件");
+    expect(html).not.toContain('type="file"');
+    expect(html).not.toContain("data-created-link");
     expect(html).not.toContain("访问分析");
     expect(html).not.toContain("开始日期");
     expect(html).not.toContain("mm/dd/yyyy");
@@ -47,10 +50,16 @@ describe("create form", () => {
     expect(html).toContain('data-option="password"');
     expect(html).toContain('data-option="expires"');
     expect(html).toContain('data-option="note"');
+    expect(html).toContain('data-option="upload"');
     expect(html).toContain("自定义URL");
     expect(html).toContain("密码保护");
     expect(html).toContain("有效期");
     expect(html).toContain("备注");
+    expect(html).toContain("上传文件");
+    const options = html.slice(html.indexOf('id="link-options"'), html.indexOf("</form>"));
+    expect(options.match(/type="file"/g)).toHaveLength(1);
+    expect(html.match(/type="file"/g)).toHaveLength(1);
+    expect(html).not.toContain("data-created-link");
     expect(html).toContain("无有效期");
     expect(html).not.toContain("访问分析");
     expect(html).not.toContain("开始日期");

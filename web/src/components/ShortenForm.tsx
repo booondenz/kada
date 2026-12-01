@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import useSWR from "swr";
-import { Check, Copy, Info, SlidersHorizontal } from "lucide-react";
+import { Info, SlidersHorizontal } from "lucide-react";
 import { ApiError, domainsAPI, linksAPI, uploadsAPI } from "@/lib/api";
 import { buildCreateLinkBody } from "@/lib/createLink";
 import { localeTag } from "@/lib/localeFormat";
 import { formatRetryAfter } from "@/lib/retryAfter";
 import { useI18n, useT } from "@/lib/i18n";
-import { buttonClass } from "@/components/ui/Button";
-import { cn, safeHref } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 /** The host a link uses when the owner has not picked one of their own. */
 const DEFAULT_DOMAIN = "kada.click";
@@ -28,10 +27,10 @@ export interface CreatedLink {
  * The centered shortener: a URL, a control that opens the options, and a shorten button.
  *
  * The rows are the create fields the API already stores. A custom code (and, when the account has one,
- * a domain), a password, an expiry, and a note kept on the link as its description. There is no
- * public/private analytics flag and no start date on a link, so those rows are not drawn. A file upload
- * stays available because a file link is created the same way; it sits under the card rather than as a
- * setting the product does not have.
+ * a domain), a password, an expiry, a note kept on the link as its description, and a file upload that
+ * creates a file link the same way. The upload lives in this panel, not as a second control under the
+ * form. There is no public/private analytics flag and no start date on a link, so those rows are not
+ * drawn. A created short URL is not drawn under the form either; the list below is where it shows up.
  */
 export function ShortenForm({
   token,
@@ -62,8 +61,6 @@ export function ShortenForm({
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<CreatedLink | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const { data: domainData } = useSWR(token ? "domains" : null, () => domainsAPI.list(token!));
   const verifiedDomains = (domainData?.domains ?? []).filter((item: { verified: boolean }) => item.verified);
@@ -91,8 +88,6 @@ export function ShortenForm({
       if (!link?.short_url) {
         throw new Error(t("创建失败"));
       }
-      setCreated(link);
-      setCopied(false);
       setUrl("");
       setUploadId(null);
       setUploadName("");
@@ -125,17 +120,6 @@ export function ShortenForm({
       toast.error(err instanceof Error ? err.message : t("上传失败"));
     } finally {
       setUploading(false);
-    }
-  };
-
-  const copy = async () => {
-    if (!created) return;
-    try {
-      await navigator.clipboard.writeText(created.short_url);
-      setCopied(true);
-      toast.success(t("已复制到剪贴板"));
-    } catch {
-      toast.error(t("复制失败"));
     }
   };
 
@@ -280,6 +264,26 @@ export function ShortenForm({
                   className={controlClass}
                 />
               </OptionRow>
+
+              <div
+                data-option="upload"
+                className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3"
+              >
+                <label className="cursor-pointer text-sm font-medium text-body hover:text-strong">
+                  {uploading ? t("上传中...") : t("上传文件")}
+                  <input
+                    type="file"
+                    accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.docx,.xlsx,.pptx"
+                    className="hidden"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) void upload(file);
+                      event.target.value = "";
+                    }}
+                  />
+                </label>
+                {uploadName ? <span className="truncate text-xs text-faint">{uploadName}</span> : null}
+              </div>
             </div>
           ) : null}
         </div>
@@ -289,44 +293,6 @@ export function ShortenForm({
           </p>
         ) : null}
       </form>
-
-      <div className="mt-2 flex items-center gap-2 px-1">
-        <label className="cursor-pointer text-xs font-medium text-muted hover:text-strong">
-          {uploading ? t("上传中...") : t("上传文件")}
-          <input
-            type="file"
-            accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.docx,.xlsx,.pptx"
-            className="hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void upload(file);
-              event.target.value = "";
-            }}
-          />
-        </label>
-        {uploadName ? <span className="truncate text-xs text-faint">{uploadName}</span> : null}
-      </div>
-
-      {created ? (
-        <div data-created-link className="mt-4 rounded-xl border border-line bg-canvas p-5 shadow-sm">
-          <p className="text-xs font-medium text-muted">{t("短链")}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <a
-              href={safeHref(created.short_url)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="break-all text-lg font-semibold text-brand-ink"
-            >
-              {created.short_url}
-            </a>
-            <button type="button" onClick={() => void copy()} className={buttonClass({ variant: "secondary", size: "sm" })}>
-              {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-              {t("复制")}
-            </button>
-          </div>
-          <p className="mt-2 truncate text-sm text-muted">{created.original_url}</p>
-        </div>
-      ) : null}
     </div>
   );
 }
