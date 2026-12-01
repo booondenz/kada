@@ -72,7 +72,7 @@ export default function TagsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title={t("标签")} description={t("用标签标记和筛选链接")} />
+      <PageHeader title={t("用标签标记和筛选链接")} />
 
       {/* Create new tag */}
       <div className="rounded-xl border border-line bg-canvas shadow-sm p-4">

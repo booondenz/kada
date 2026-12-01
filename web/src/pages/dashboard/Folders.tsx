@@ -74,7 +74,7 @@ export default function FoldersPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title={t("文件夹")} description={t("用文件夹组织你的短链接")} />
+      <PageHeader title={t("用文件夹组织你的短链接")} />
 
       {/* Create new */}
       <div className="rounded-xl border border-line bg-canvas shadow-sm p-4">

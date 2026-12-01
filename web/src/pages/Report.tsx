@@ -3,6 +3,8 @@ import { Link, useSearchParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { IcpNotice } from "@/components/IcpNotice";
+import { PublicSecurityNotice } from "@/components/PublicSecurityNotice";
+import { TopBarControls } from "@/components/TopBarControls";
 import { buttonClass } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
 import { reportsAPI } from "@/lib/api";
@@ -77,6 +79,7 @@ export default function ReportPage() {
 
   return (
     <div className="min-h-screen bg-subtle px-4 py-10">
+      <TopBarControls pinned />
       <div className="mx-auto max-w-lg">
         <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-brand-ink">
           <ArrowLeft className="size-4" />
@@ -167,8 +170,9 @@ export default function ReportPage() {
           )}
         </div>
 
-        <div className="mt-6 text-center">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
           <IcpNotice className="text-xs text-muted hover:text-brand" />
+          <PublicSecurityNotice className="text-xs text-muted hover:text-brand" />
         </div>
       </div>
     </div>

@@ -1,20 +1,25 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Globe, Clock, Shield, Smartphone, Tags, Link2, Folder, X, ExternalLink } from "lucide-react";
 import useSWR from "swr";
 import { linksAPI, domainsAPI, utmAPI, foldersAPI, tagsAPI, uploadsAPI } from "@/lib/api";
 import { buttonClass } from "@/components/ui/Button";
 import { getToken } from "@/lib/auth";
+import { buildCreateLinkBody } from "@/lib/createLink";
+import { formatWhen, localeTag } from "@/lib/localeFormat";
 import { safeHref } from "@/lib/utils";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 
 export default function CreateLinkPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const t = useT();
+  const { locale } = useI18n();
   const token = getToken();
 
-  const [originalUrl, setOriginalUrl] = useState("");
+  const [originalUrl, setOriginalUrl] = useState(searchParams.get("url") ?? "");
+  const [advanced, setAdvanced] = useState(false);
   const [shortCode, setShortCode] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -105,25 +110,28 @@ export default function CreateLinkPage() {
     if (!token) return;
     setLoading(true);
     try {
-      await linksAPI.create(token, {
-        original_url: originalUrl,
-        upload_id: uploadId ?? undefined,
-        short_code: shortCode || undefined,
-        title: title || undefined,
-        description: description || undefined,
-        domain: domain || undefined,
-        password: password || undefined,
-        expires_at: expiresAt || undefined,
-        folder_id: folderId ?? undefined,
-        tag_ids: selectedTagIds.length > 0 ? selectedTagIds : undefined,
-        utm_source: selectedTemplate?.utm_source || undefined,
-        utm_medium: selectedTemplate?.utm_medium || undefined,
-        utm_campaign: selectedTemplate?.utm_campaign || undefined,
-        utm_term: selectedTemplate?.utm_term || undefined,
-        utm_content: selectedTemplate?.utm_content || undefined,
-        ios_url: iosUrl || undefined,
-        android_url: androidUrl || undefined,
-      });
+      await linksAPI.create(
+        token,
+        buildCreateLinkBody({
+          originalUrl,
+          uploadId,
+          shortCode,
+          title,
+          description,
+          domain,
+          password,
+          expiresAt,
+          folderId,
+          tagIds: selectedTagIds,
+          utmSource: selectedTemplate?.utm_source,
+          utmMedium: selectedTemplate?.utm_medium,
+          utmCampaign: selectedTemplate?.utm_campaign,
+          utmTerm: selectedTemplate?.utm_term,
+          utmContent: selectedTemplate?.utm_content,
+          iosUrl,
+          androidUrl,
+        }),
+      );
       toast.success(t("短链接创建成功！"));
       navigate("/dashboard");
     } catch (e: unknown) {
@@ -134,16 +142,10 @@ export default function CreateLinkPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold text-strong mb-6">{t("创建短链接")}</h1>
-
+    <div className="mx-auto max-w-2xl">
       <form onSubmit={handleSubmit}>
-        <div className="bg-canvas rounded-2xl border border-line shadow-sm overflow-hidden">
-          <div className="grid lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-gray-100">
-
-            {/* ===== Left: Main ===== */}
-            <div className="lg:col-span-3 p-6 sm:p-8 space-y-5">
-              <h2 className="text-sm font-semibold text-strong uppercase tracking-wider">{t("基本信息")}</h2>
+        <div className="space-y-5 rounded-md border border-line bg-canvas p-6 sm:p-8">
+            <p className="text-sm text-muted">{t("贴上目标网址，立即得到短链。")}</p>
 
               <div>
                 <label className="block text-sm font-medium text-body mb-1.5">
@@ -233,6 +235,23 @@ export default function CreateLinkPage() {
                 )}
               </div>
 
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <button
+                  type="submit"
+                  disabled={loading || (!originalUrl && !uploadId)}
+                  className={buttonClass({ className: "w-full sm:w-auto" })}
+                >
+                  {loading ? t("创建中...") : t("生成短链")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/dashboard")}
+                  className={buttonClass({ variant: "secondary", className: "w-full sm:w-auto" })}
+                >
+                  {t("取消")}
+                </button>
+              </div>
+
               <div>
                 <label className="block text-sm font-medium text-body mb-1.5">{t("标题")}</label>
                 <input
@@ -254,6 +273,18 @@ export default function CreateLinkPage() {
                   rows={3}
                 />
               </div>
+
+              <button
+                type="button"
+                aria-expanded={advanced}
+                onClick={() => setAdvanced((open) => !open)}
+                className="text-sm font-medium text-brand-ink hover:text-brand"
+              >
+                {advanced ? t("隐藏高级选项 ▲") : t("展开高级选项 ▼")}
+              </button>
+
+              {advanced ? (
+              <div className="space-y-6 border-t border-line pt-5">
 
               {/* Folder, Workspace & Tags */}
               <div className="grid grid-cols-3 gap-4">
@@ -332,12 +363,6 @@ export default function CreateLinkPage() {
                     placeholder="Android URL" />
                 </div>
               </div>
-            </div>
-
-            {/* ===== Right: Advanced ===== */}
-            <div className="lg:col-span-2 p-6 sm:p-8 space-y-6 bg-subtle">
-              <h2 className="text-sm font-semibold text-strong uppercase tracking-wider">{t("高级选项")}</h2>
-
               {/* Domain */}
               <div>
                 <label className="block text-sm font-medium text-body mb-1.5">
@@ -418,10 +443,14 @@ export default function CreateLinkPage() {
                 </label>
                 <input
                   type="datetime-local"
+                  lang={localeTag(locale)}
                   value={expiresAt}
                   onChange={(e) => setExpiresAt(e.target.value)}
                   className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition"
                 />
+                {expiresAt ? (
+                  <p className="mt-1.5 text-xs text-muted">{formatWhen(expiresAt, locale)}</p>
+                ) : null}
               </div>
 
               {/* UTM Template */}
@@ -462,30 +491,13 @@ export default function CreateLinkPage() {
                   </div>
                 ) : (
                   <p className="text-xs text-faint py-2">
-                    {t("还没有 UTM 模板，去")}<a href="/dashboard/utm" className="text-brand-ink hover:underline ml-1">{t("UTM 模板")}</a>{t("创建")}
+                    {t("还没有 UTM 模板")}{" "}
+                    <a href="/dashboard/utm" className="text-brand-ink hover:underline">{t("去 UTM 模板页创建")}</a>
                   </p>
                 )}
               </div>
-            </div>
-          </div>
-
-          {/* Footer */}
-          <div className="border-t border-line px-6 py-4 flex items-center justify-between bg-canvas">
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              className="text-sm text-muted hover:text-body transition"
-            >
-              {t("取消")}
-            </button>
-            <button
-              type="submit"
-              disabled={loading || !originalUrl}
-              className="rounded-xl bg-indigo-600 px-8 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm"
-            >
-              {loading ? t("创建中...") : t("创建短链接")}
-            </button>
-          </div>
+              </div>
+              ) : null}
         </div>
       </form>
     </div>

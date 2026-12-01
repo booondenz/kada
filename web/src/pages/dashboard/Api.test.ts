@@ -24,13 +24,13 @@ describe("ApiPage examples", () => {
 
   it("names the caller's own origin in every example", () => {
     for (const language of LANGUAGES) {
-      expect(language.example(BASE)).toContain(`${BASE}/api/links`);
+      expect(language.example(BASE, "Example")).toContain(`${BASE}/api/links`);
     }
   });
 
   it("carries the token placeholder and leaves no interpolation behind", () => {
     for (const language of LANGUAGES) {
-      const example = language.example(BASE);
+      const example = language.example(BASE, "Example");
       expect(example).toContain("kada_your_token");
       expect(example).not.toContain("${base}");
     }

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { useLocation } from "react-router";
 import {
@@ -15,6 +16,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { MORE_NAV, OPERATOR_NAV, PRIMARY_NAV, primaryHrefFor } from "@/components/nav";
 import useSWR from "swr";
 import { adminAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
@@ -23,57 +25,19 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import { FilingCredits } from "@/components/FilingCredits";
 
-interface NavItem {
-  name: string;
-  href: string;
-  icon: LucideIcon;
-  isActive?: (pathname: string, href: string) => boolean;
-}
-
-interface NavSection {
-  name?: string;
-  items: NavItem[];
-}
-
-// Labels live here as Chinese source strings; they are resolved through t() at
-// render time because this table is evaluated before React context is available.
-const NAV_SECTIONS: NavSection[] = [
-  {
-    items: [
-      { name: "链接", href: "/dashboard", icon: Link2,
-        isActive: (pathname: string) =>
-          pathname === "/dashboard" || pathname.startsWith("/dashboard/links"), },
-      { name: "域名", href: "/dashboard/domains", icon: Globe },
-    ],
-  },
-  {
-    name: "洞察",
-    items: [
-      // The numbers, the raw events behind them, the visitors they came from, and where the traffic is being
-      // sent: four ways of looking at the same clicks, so they sit together. 分流 used to be a block on the
-      // link page, which meant the one question it answers - "where does my traffic go" - was asked per link.
-      { name: "统计", href: "/dashboard/analytics", icon: BarChart3 },
-      { name: "事件", href: "/dashboard/events", icon: MousePointerClick },
-      { name: "客户", href: "/dashboard/customers", icon: Users },
-      { name: "分流", href: "/dashboard/targets", icon: Split },
-    ],
-  },
-  {
-    // The API page used to sit under AI, next to the assistant that called it. It documents this product's
-    // own endpoints and holds the tokens that reach them, which makes it a resource like the three above.
-    name: "资源管理",
-    items: [
-      { name: "文件夹", href: "/dashboard/folders", icon: Folder },
-      { name: "标签", href: "/dashboard/tags", icon: Tag },
-      { name: "UTM 模板", href: "/dashboard/utm", icon: ArrowRightLeft },
-      { name: "API", href: "/dashboard/api", icon: Braces },
-    ],
-  },
-];
-
-// The operator entry. It is not in the table above because whether it belongs there is a question only the
-// server can answer: the operator list is a deployment setting, not a client one.
-const MODERATION_ITEM: NavItem = { name: "运营", href: "/dashboard/moderation", icon: ShieldCheck };
+const ICONS: Record<string, LucideIcon> = {
+  "/dashboard": Link2,
+  "/dashboard/analytics": BarChart3,
+  "/dashboard/domains": Globe,
+  "/dashboard/api": Braces,
+  "/dashboard/events": MousePointerClick,
+  "/dashboard/customers": Users,
+  "/dashboard/targets": Split,
+  "/dashboard/folders": Folder,
+  "/dashboard/tags": Tag,
+  "/dashboard/utm": ArrowRightLeft,
+  "/dashboard/moderation": ShieldCheck,
+};
 
 export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
   const pathname = useLocation().pathname;
@@ -96,14 +60,24 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
     { revalidateOnFocus: false, shouldRetryOnError: false },
   );
 
-  // The operator entry has a group of its own, appended after the last one: it is not a resource the
-  // product offers, and it exists only for a browser that holds ADMIN_SECRET.
-  const sections = isOperator ? [...NAV_SECTIONS, { items: [MODERATION_ITEM] }] : NAV_SECTIONS;
+  const highlighted = primaryHrefFor(pathname);
+  const moreCurrent = MORE_NAV.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  const [moreOpen, setMoreOpen] = useState(moreCurrent);
+  const [prevMore, setPrevMore] = useState(moreCurrent);
+  if (moreCurrent !== prevMore) {
+    setPrevMore(moreCurrent);
+    if (moreCurrent) setMoreOpen(true);
+  }
 
   const handleClick = () => {
-    // Close mobile sidebar after navigation
     setTimeout(() => onCloseMobile?.(), 100);
   };
+
+  const itemClass = (active: boolean) =>
+    cn(
+      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+      active ? "bg-brand-soft text-brand-ink" : "text-muted hover:bg-muted-surface hover:text-strong",
+    );
 
   return (
     <aside className="flex h-full w-[240px] shrink-0 flex-col border-r border-line bg-canvas">
@@ -120,40 +94,66 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto px-3 py-4">
-        {sections.map((section, secIdx) => (
-          <div key={secIdx} className={cn(secIdx > 0 && "mt-6")}>
-            {section.name && (
-              <p className="mb-1.5 px-3 text-xs font-medium text-faint uppercase tracking-wider">
-                {t(section.name)}
-              </p>
-            )}
-            <div className="space-y-0.5">
-              {section.items.map((item) => {
-                const isActive = item.isActive
-                  ? item.isActive(pathname, item.href)
-                  : pathname.startsWith(item.href);
-                const Icon = item.icon;
+        <div data-nav="primary" className="space-y-0.5">
+          {PRIMARY_NAV.map((item) => {
+            const active = highlighted === item.href;
+            const Icon = ICONS[item.href];
+            return (
+              <Link
+                key={item.href}
+                to={item.href}
+                onClick={handleClick}
+                aria-current={active ? "page" : undefined}
+                className={itemClass(active)}
+              >
+                <Icon className={cn("size-4 shrink-0", active && "text-brand-ink")} />
+                <span>{t(item.name)}</span>
+              </Link>
+            );
+          })}
+        </div>
 
-                return (
-                  <Link
-                    key={item.href}
-                    to={item.href}
-                    onClick={handleClick}
-                    className={cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                      isActive
-                        ? "bg-brand-soft text-brand-ink"
-                        : "text-muted hover:bg-muted-surface hover:text-strong"
-                    )}
-                  >
-                    <Icon className={cn("size-4 shrink-0", isActive && "text-brand-ink")} />
-                    <span>{t(item.name)}</span>
-                  </Link>
-                );
-              })}
-            </div>
+        <details
+          className="mt-6"
+          open={moreOpen}
+          onToggle={(event) => setMoreOpen((event.target as HTMLDetailsElement).open)}
+        >
+          <summary className="cursor-pointer list-none px-3 py-2 text-sm font-medium text-muted hover:text-strong [&::-webkit-details-marker]:hidden">
+            {t("更多")}
+          </summary>
+          <div data-nav="more" className="mt-0.5 space-y-0.5">
+            {MORE_NAV.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const Icon = ICONS[item.href];
+              return (
+                <Link
+                  key={item.href}
+                  to={item.href}
+                  onClick={handleClick}
+                  aria-current={active ? "page" : undefined}
+                  className={itemClass(active)}
+                >
+                  <Icon className={cn("size-4 shrink-0", active && "text-brand-ink")} />
+                  <span>{t(item.name)}</span>
+                </Link>
+              );
+            })}
           </div>
-        ))}
+        </details>
+
+        {isOperator ? (
+          <div data-nav="operator" className="mt-6">
+            <Link
+              to={OPERATOR_NAV.href}
+              onClick={handleClick}
+              aria-current={highlighted === OPERATOR_NAV.href ? "page" : undefined}
+              className={itemClass(highlighted === OPERATOR_NAV.href)}
+            >
+              <ShieldCheck className="size-4 shrink-0" />
+              <span>{t(OPERATOR_NAV.name)}</span>
+            </Link>
+          </div>
+        ) : null}
       </nav>
 
       {/* The bottom of the sidebar is the one place every page reaches, so it is where the filings sit -

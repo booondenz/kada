@@ -152,6 +152,63 @@ func TestRedirect_NotFound(t *testing.T) {
 	if w.Code != http.StatusNotFound {
 		t.Errorf("expected 404, got %d", w.Code)
 	}
+	body := w.Body.String()
+	if body == "link not found or expired" || !strings.Contains(body, "这条短链不可用") {
+		t.Fatalf("miss body = %q, want a localized page", body)
+	}
+	if strings.Contains(body, "/dashboard") || !strings.Contains(w.Header().Get("Content-Type"), "text/html") {
+		t.Fatalf("miss response must stay a small HTML page, got %q %q", w.Header().Get("Content-Type"), body)
+	}
+}
+
+func TestRedirect_NotFoundEnglish(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	h := NewHandler(&mockLinkService{
+		getByCode: func(ctx context.Context, code string) (*domain.LinkInfo, error) {
+			return nil, domain.ErrLinkNotFound
+		},
+	})
+	r := gin.New()
+	r.GET("/r/:code", h.Redirect)
+
+	req := httptest.NewRequest("GET", "/r/nonexistent", nil)
+	req.Header.Set("Accept-Language", "en-US,zh;q=0.8")
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", w.Code)
+	}
+	body := w.Body.String()
+	if !strings.Contains(body, "This short link is unavailable") || strings.Contains(body, "link not found or expired") {
+		t.Fatalf("english miss body = %q", body)
+	}
+}
+
+func TestRedirect_NotFoundDoesNotRecord(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	rec := newClickRecorder()
+	h := NewHandler(&mockLinkService{
+		getByCode: func(ctx context.Context, code string) (*domain.LinkInfo, error) {
+			return nil, domain.ErrLinkNotFound
+		},
+		logClick: rec.record,
+	})
+	r := gin.New()
+	r.GET("/r/:code", h.Redirect)
+
+	req := httptest.NewRequest("GET", "/r/nonexistent", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", w.Code)
+	}
+	select {
+	case event := <-rec.events:
+		t.Fatalf("a miss recorded a click: %+v", event)
+	case <-time.After(100 * time.Millisecond):
+	}
 }
 
 func TestRedirect_Browser(t *testing.T) {
@@ -529,6 +586,9 @@ func TestRedirect_APoolWithNothingToServeDoesNotFallBack(t *testing.T) {
 	if loc := w.Header().Get("Location"); loc != "" {
 		t.Errorf("an exhausted pool must not redirect anywhere, got Location %q", loc)
 	}
+	if body := w.Body.String(); !strings.Contains(body, "这条短链不可用") || strings.Contains(body, "link not found or expired") {
+		t.Errorf("exhausted pool body = %q, want the same unavailable page", body)
+	}
 }
 
 // The check is on the target, so a guide page - the branch that would otherwise show the target's host and
@@ -648,6 +708,9 @@ func TestQRCode_NotFound(t *testing.T) {
 
 	if w.Code != http.StatusNotFound {
 		t.Errorf("expected 404, got %d", w.Code)
+	}
+	if body := w.Body.String(); strings.Contains(body, "link not found or expired") || !strings.Contains(body, "这条短链不可用") {
+		t.Errorf("qr miss body = %q", body)
 	}
 }
 

@@ -1,5 +1,6 @@
 import { Search, Plus, Folder, Tag, Download } from "lucide-react";
 import { Link } from "react-router";
+import { buttonClass } from "@/components/ui/Button";
 import { useT } from "@/lib/i18n";
 
 export interface FilterOption {
@@ -103,14 +104,16 @@ export function LinksToolbar({
           <button
             type="button"
             onClick={onExport}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-canvas px-3 py-2 text-sm font-medium text-muted hover:bg-gray-50 transition"
+            aria-label={t("导出 CSV")}
+            className={buttonClass({ variant: "secondary", size: "sm" })}
           >
             <Download className="size-4" />
+            {t("导出 CSV")}
           </button>
         )}
         <Link
           to="/dashboard/links/new"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition shadow-sm"
+          className={buttonClass()}
         >
           <Plus className="size-4" />
           {t("创建")}

@@ -6,8 +6,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import useSWR from "swr";
-import { linksAPI, foldersAPI, tagsAPI, domainsAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
+import { ApiError, linksAPI, foldersAPI, tagsAPI, domainsAPI } from "@/lib/api";
+import { buttonClass } from "@/components/ui/Button";
+import { StatusRegion } from "@/components/StatusRegion";
+import { localeTag } from "@/lib/localeFormat";
 import { safeHref } from "@/lib/utils";
 import { useT, useI18n } from "@/lib/i18n";
 
@@ -54,6 +57,7 @@ export default function LinkDetailPage() {
 
   const [link, setLink] = useState<LinkDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -96,6 +100,7 @@ export default function LinkDetailPage() {
     // happens here; state is only updated in the async callbacks below.
     linksAPI.get(token, id)
       .then((data) => {
+        setLoadFailed(false);
         const l = data.link || data;
         setLink(l);
         setEditTitle(l.title || "");
@@ -114,9 +119,17 @@ export default function LinkDetailPage() {
         setEditIosUrl(l.ios_url || "");
         setEditAndroidUrl(l.android_url || "");
       })
-      .catch(() => toast.error(t("加载链接失败")))
+      .catch((err: unknown) => {
+        // A missing link is not a failed request. Quota and network failures stay visible as failures.
+        if (err instanceof ApiError && err.status === 404) {
+          setLink(null);
+          setLoadFailed(false);
+          return;
+        }
+        setLoadFailed(true);
+      })
       .finally(() => setLoading(false));
-  }, [id, token, t]);
+  }, [id, token]);
 
   useEffect(() => { fetchLink(); }, [fetchLink]);
 
@@ -188,21 +201,27 @@ export default function LinkDetailPage() {
 
   if (loading) {
     return (
-      <div className="max-w-2xl mx-auto">
-        <div className="animate-pulse space-y-4">
-          <div className="h-6 w-24 bg-raised rounded" />
-          <div className="h-64 bg-muted-surface rounded-xl" />
-        </div>
+      <div className="mx-auto max-w-2xl">
+        <StatusRegion state="loading" />
+      </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <StatusRegion state="error" onRetry={fetchLink} />
       </div>
     );
   }
 
   if (!link) {
     return (
-      <div className="max-w-2xl mx-auto text-center py-16">
-        <div className="text-4xl mb-4">🔍</div>
-        <h2 className="text-lg font-medium text-strong">{t("链接不存在")}</h2>
-        <Link to="/dashboard" className="inline-block mt-4 text-brand-ink text-sm">{t("返回列表")}</Link>
+      <div className="mx-auto max-w-2xl">
+        <StatusRegion state="empty" empty={t("链接不存在")} />
+        <p className="text-center">
+          <Link to="/dashboard" className="text-sm text-brand-ink">{t("返回列表")}</Link>
+        </p>
       </div>
     );
   }
@@ -241,7 +260,7 @@ export default function LinkDetailPage() {
                 <button onClick={() => setEditing(false)} disabled={saving}
                   className="p-2 text-faint hover:text-muted transition"><X className="size-4" /></button>
                 <button onClick={handleSave} disabled={saving}
-                  className="inline-flex items-center gap-1 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition disabled:opacity-50">
+                  className={buttonClass({ size: "sm" })}>
                   <Save className="size-3.5" /> {saving ? t("保存中...") : t("保存")}
                 </button>
               </div>
@@ -290,10 +309,10 @@ export default function LinkDetailPage() {
 
         {/* Stats row */}
         <div className="grid grid-cols-3 divide-x border-b border-line">
-          <div className="p-4 text-center">
+          <Link to={`/dashboard/analytics?link=${link.id}`} className="p-4 text-center transition-colors hover:bg-brand-soft">
             <p className="text-2xl font-bold text-strong tabular-nums">{link.click_count.toLocaleString()}</p>
             <p className="text-xs text-muted mt-0.5">{t("总点击")}</p>
-          </div>
+          </Link>
           <div className="p-4 text-center">
             <p className="text-sm font-bold text-strong">{new Date(link.created_at).toLocaleDateString(dateLocale)}</p>
             <p className="text-xs text-muted mt-0.5">{t("创建日期")}</p>
@@ -324,79 +343,75 @@ export default function LinkDetailPage() {
                 className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" rows={2} />
             </div>
 
-            {/* Folder + Tags edit */}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">{t("文件夹")}</label>
-                <select
-                  value={editFolderId ?? ""}
-                  onChange={(e) => setEditFolderId(e.target.value ? Number(e.target.value) : null)}
-                  className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition bg-canvas"
-                >
-                  <option value="">{t("不分类")}</option>
-                  {folders.map((f: { id: number; name: string }) => (
-                    <option key={f.id} value={f.id}>{f.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">{t("标签")}</label>
-                <select
-                  value=""
-                  onChange={(e) => {
-                    const id = Number(e.target.value);
-                    if (id && !editTagIds.includes(id)) {
-                      setEditTagIds(prev => [...prev, id]);
-                    }
-                  }}
-                  className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition bg-canvas"
-                >
-                  <option value="">{t("添加标签...")}</option>
-                  {allTags.filter((tag: { id: number }) => !editTagIds.includes(tag.id)).map((tag: { id: number; name: string }) => (
-                    <option key={tag.id} value={tag.id}>{tag.name}</option>
-                  ))}
-                </select>
-                {editTagIds.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {allTags.filter((tag: { id: number }) => editTagIds.includes(tag.id)).map((tag: { id: number; name: string; color: string }) => (
-                      <span key={tag.id}
-                        className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full text-white"
-                        style={{ backgroundColor: tag.color }}
-                      >
-                        {tag.name}
-                        <button type="button" onClick={() => setEditTagIds(prev => prev.filter(id => id !== tag.id))}
-                          className="hover:bg-white/20 rounded-full p-0.5 -mr-1">
-                          <X className="size-2.5" />
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">{t("密码保护")}</label>
-                <input type="text" value={editPassword} onChange={(e) => setEditPassword(e.target.value)}
-                  className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
-                  placeholder={t("留空则不加密")} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">{t("过期时间")}</label>
-                <input type="datetime-local" value={editExpiresAt} onChange={(e) => setEditExpiresAt(e.target.value)}
-                  className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
-              </div>
-            </div>
-
-            {/* Advanced toggle */}
-            <button type="button" onClick={() => setEditShowAdvanced(!editShowAdvanced)}
-              className="text-xs text-brand-ink hover:text-brand font-medium">
+            <button
+              type="button"
+              aria-expanded={editShowAdvanced}
+              onClick={() => setEditShowAdvanced(!editShowAdvanced)}
+              className="text-xs font-medium text-brand-ink hover:text-brand"
+            >
               {editShowAdvanced ? t("隐藏高级选项 ▲") : t("展开高级选项 ▼")}
             </button>
 
             {editShowAdvanced && (
               <div className="space-y-4 pt-2">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-muted mb-1">{t("文件夹")}</label>
+                    <select
+                      value={editFolderId ?? ""}
+                      onChange={(e) => setEditFolderId(e.target.value ? Number(e.target.value) : null)}
+                      className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition bg-canvas"
+                    >
+                      <option value="">{t("不分类")}</option>
+                      {folders.map((f: { id: number; name: string }) => (
+                        <option key={f.id} value={f.id}>{f.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-muted mb-1">{t("标签")}</label>
+                    <select
+                      value=""
+                      onChange={(e) => {
+                        const id = Number(e.target.value);
+                        if (id && !editTagIds.includes(id)) {
+                          setEditTagIds(prev => [...prev, id]);
+                        }
+                      }}
+                      className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition bg-canvas"
+                    >
+                      <option value="">{t("添加标签...")}</option>
+                      {allTags.filter((tag: { id: number }) => !editTagIds.includes(tag.id)).map((tag: { id: number; name: string }) => (
+                        <option key={tag.id} value={tag.id}>{tag.name}</option>
+                      ))}
+                    </select>
+                    {editTagIds.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {allTags.filter((tag: { id: number }) => editTagIds.includes(tag.id)).map((tag: { id: number; name: string; color: string }) => (
+                          <span key={tag.id} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-white" style={{ backgroundColor: tag.color }}>
+                            {tag.name}
+                            <button type="button" onClick={() => setEditTagIds(prev => prev.filter(id => id !== tag.id))} className="rounded-full p-0.5 hover:bg-white/20">
+                              <X className="size-2.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-muted mb-1">{t("密码保护")}</label>
+                    <input type="text" value={editPassword} onChange={(e) => setEditPassword(e.target.value)}
+                      className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                      placeholder={t("留空则不加密")} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-muted mb-1">{t("过期时间")}</label>
+                    <input type="datetime-local" lang={localeTag(locale)} value={editExpiresAt} onChange={(e) => setEditExpiresAt(e.target.value)}
+                      className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
+                  </div>
+                </div>
                 <div>
                   <label className="block text-xs font-medium text-muted mb-1">{t("短码")}</label>
                   <input type="text" value={editShortCode} onChange={(e) => setEditShortCode(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))}

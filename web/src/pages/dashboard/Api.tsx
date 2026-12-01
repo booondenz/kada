@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { cn } from "@/lib/utils";
+import { StatusRegion } from "@/components/StatusRegion";
 import { useT } from "@/lib/i18n";
 
 const BASE = typeof window === "undefined" ? "https://kada.click" : window.location.origin;
@@ -27,24 +28,24 @@ const BASE = typeof window === "undefined" ? "https://kada.click" : window.locat
 /** Templates are indented with the file; this strips the four spaces that belong to the source. */
 const code = (text: string) => text.replace(/^ {4}/gm, "").trim();
 
-type Language = { id: string; label: string; example: (base: string) => string };
+type Language = { id: string; label: string; example: (base: string, title: string) => string };
 
 export const LANGUAGES: Language[] = [
   {
     id: "curl",
     label: "cURL",
-    example: (base) =>
+    example: (base, title) =>
       code(`
     curl -X POST ${base}/api/links \\
       -H "Authorization: Bearer kada_your_token" \\
       -H "Content-Type: application/json" \\
-      -d '{"original_url":"https://example.com/some/long/page","title":"示例"}'
+      -d '{"original_url":"https://example.com/some/long/page","title":"${title}"}'
     `),
   },
   {
     id: "go",
     label: "Go",
-    example: (base) =>
+    example: (base, title) =>
       code(`
     package main
 
@@ -56,7 +57,7 @@ export const LANGUAGES: Language[] = [
     )
 
     func main() {
-        body := strings.NewReader(\`{"original_url":"https://example.com/some/long/page","title":"示例"}\`)
+        body := strings.NewReader(\`{"original_url":"https://example.com/some/long/page","title":"${title}"}\`)
         req, _ := http.NewRequest("POST", "${base}/api/links", body)
         req.Header.Set("Authorization", "Bearer kada_your_token")
         req.Header.Set("Content-Type", "application/json")
@@ -80,7 +81,7 @@ export const LANGUAGES: Language[] = [
   {
     id: "c",
     label: "C",
-    example: (base) =>
+    example: (base, title) =>
       code(`
     #include <curl/curl.h>
 
@@ -93,7 +94,7 @@ export const LANGUAGES: Language[] = [
         curl_easy_setopt(curl, CURLOPT_URL, "${base}/api/links");
         curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
         curl_easy_setopt(curl, CURLOPT_POSTFIELDS,
-                         "{\\"original_url\\":\\"https://example.com/some/long/page\\",\\"title\\":\\"示例\\"}");
+                         "{\\"original_url\\":\\"https://example.com/some/long/page\\",\\"title\\":\\"${title}\\"}");
 
         CURLcode rc = curl_easy_perform(curl);
         curl_slist_free_all(headers);
@@ -105,7 +106,7 @@ export const LANGUAGES: Language[] = [
   {
     id: "cpp",
     label: "C++",
-    example: (base) =>
+    example: (base, title) =>
       code(`
     #include <curl/curl.h>
 
@@ -116,7 +117,7 @@ export const LANGUAGES: Language[] = [
         headers = curl_slist_append(headers, "Content-Type: application/json");
 
         const char *payload =
-            R"({"original_url":"https://example.com/some/long/page","title":"示例"})";
+            R"({"original_url":"https://example.com/some/long/page","title":"${title}"})";
 
         curl_easy_setopt(curl, CURLOPT_URL, "${base}/api/links");
         curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
@@ -132,7 +133,7 @@ export const LANGUAGES: Language[] = [
   {
     id: "java",
     label: "Java",
-    example: (base) =>
+    example: (base, title) =>
       code(`
     import java.net.URI;
     import java.net.http.HttpClient;
@@ -141,7 +142,7 @@ export const LANGUAGES: Language[] = [
 
     var client = HttpClient.newHttpClient();
     var payload = """
-        {"original_url":"https://example.com/some/long/page","title":"示例"}
+        {"original_url":"https://example.com/some/long/page","title":"${title}"}
         """;
 
     var request = HttpRequest.newBuilder(URI.create("${base}/api/links"))
@@ -157,14 +158,14 @@ export const LANGUAGES: Language[] = [
   {
     id: "python",
     label: "Python",
-    example: (base) =>
+    example: (base, title) =>
       code(`
     import requests
 
     res = requests.post(
         "${base}/api/links",
         headers={"Authorization": "Bearer kada_your_token"},
-        json={"original_url": "https://example.com/some/long/page", "title": "示例"},
+        json={"original_url": "https://example.com/some/long/page", "title": "${title}"},
         timeout=10,
     )
     print(res.json()["link"]["short_url"])
@@ -173,7 +174,7 @@ export const LANGUAGES: Language[] = [
   {
     id: "rust",
     label: "Rust",
-    example: (base) =>
+    example: (base, title) =>
       code(`
     fn main() -> Result<(), Box<dyn std::error::Error>> {
         let client = reqwest::blocking::Client::new();
@@ -182,7 +183,7 @@ export const LANGUAGES: Language[] = [
             .bearer_auth("kada_your_token")
             .json(&serde_json::json!({
                 "original_url": "https://example.com/some/long/page",
-                "title": "示例"
+                "title": "${title}"
             }))
             .send()?
             .json()?;
@@ -195,7 +196,7 @@ export const LANGUAGES: Language[] = [
   {
     id: "javascript",
     label: "JavaScript",
-    example: (base) =>
+    example: (base, title) =>
       code(`
     const res = await fetch("${base}/api/links", {
       method: "POST",
@@ -205,7 +206,7 @@ export const LANGUAGES: Language[] = [
       },
       body: JSON.stringify({
         original_url: "https://example.com/some/long/page",
-        title: "示例",
+        title: "${title}",
       }),
     });
 
@@ -216,7 +217,7 @@ export const LANGUAGES: Language[] = [
   {
     id: "typescript",
     label: "TypeScript",
-    example: (base) =>
+    example: (base, title) =>
       code(`
     type Created = { link: { short_url: string } };
 
@@ -228,7 +229,7 @@ export const LANGUAGES: Language[] = [
       },
       body: JSON.stringify({
         original_url: "https://example.com/some/long/page",
-        title: "示例",
+        title: "${title}",
       }),
     });
 
@@ -239,7 +240,7 @@ export const LANGUAGES: Language[] = [
   {
     id: "csharp",
     label: "C#",
-    example: (base) =>
+    example: (base, title) =>
       code(`
     using System.Net.Http.Headers;
     using System.Text;
@@ -249,7 +250,7 @@ export const LANGUAGES: Language[] = [
         new AuthenticationHeaderValue("Bearer", "kada_your_token");
 
     var payload = """
-        {"original_url":"https://example.com/some/long/page","title":"示例"}
+        {"original_url":"https://example.com/some/long/page","title":"${title}"}
         """;
 
     var response = await http.PostAsync(
@@ -266,9 +267,9 @@ export default function ApiPage() {
   const token = getToken();
   const [language, setLanguage] = useState(LANGUAGES[0].id);
   const active = LANGUAGES.find((item) => item.id === language) ?? LANGUAGES[0];
-  const snippet = active.example(BASE);
+  const snippet = active.example(BASE, t("示例"));
 
-  const { data: tokenData, mutate: mutateTokens } = useSWR(token ? "api-tokens" : null, () =>
+  const { data: tokenData, error: tokenError, mutate: mutateTokens } = useSWR(token ? "api-tokens" : null, () =>
     tokensAPI.list(token!),
   );
   const tokens = tokenData?.tokens ?? [];
@@ -311,8 +312,7 @@ export default function ApiPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader
-        title={t("API")}
-        description={t("用令牌调用接口，在你自己的程序里创建短链、读取统计。")}
+        title={t("用令牌调用接口，在你自己的程序里创建短链、读取统计。")}
       />
 
       <section className="rounded-xl border border-line bg-canvas p-5">
@@ -401,8 +401,12 @@ export default function ApiPage() {
           </div>
         )}
 
-        {tokens.length === 0 ? (
-          <p className="text-sm text-muted">{t("还没有令牌。")}</p>
+        {tokenError ? (
+          <StatusRegion state="error" onRetry={() => mutateTokens()} />
+        ) : !tokenData ? (
+          <StatusRegion state="loading" />
+        ) : tokens.length === 0 ? (
+          <p data-state="empty" className="text-sm text-muted">{t("还没有令牌。")}</p>
         ) : (
           <ul className="divide-y divide-line">
             {tokens.map((tok: { id: number; name: string; last_used: string | null; created_at: string }) => (

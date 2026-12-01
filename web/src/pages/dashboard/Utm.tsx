@@ -98,8 +98,7 @@ export default function UTMPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title={t("UTM 模板")}
-        description={t("管理 UTM 参数模板，创建链接时快速复用")}
+        title={t("管理 UTM 参数模板，创建链接时快速复用")}
         actions={
           <Button onClick={() => setShowForm(true)}>
             <Plus className="size-4" />
