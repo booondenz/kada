@@ -144,7 +144,7 @@ export function ShortenForm({
                 setUploadName("");
               }}
               placeholder={t("输入要缩短的URL")}
-              className="h-11 min-w-0 flex-1 bg-transparent px-2 text-[15px] text-strong outline-none placeholder:text-rose-500"
+              className="h-11 min-w-0 flex-1 bg-transparent px-2 text-[15px] text-strong outline-none placeholder:text-muted"
             />
             <button
               type="button"
