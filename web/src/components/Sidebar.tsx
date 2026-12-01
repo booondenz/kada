@@ -23,7 +23,6 @@ import { getToken } from "@/lib/auth";
 import { getAdminSecret } from "@/lib/adminSecret";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
-import { FilingCredits } from "@/components/FilingCredits";
 
 const ICONS: Record<string, LucideIcon> = {
   "/dashboard": Link2,
@@ -155,13 +154,6 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
           </div>
         ) : null}
       </nav>
-
-      {/* The bottom of the sidebar is the one place every page reaches, so it is where the filings sit -
-          the account row that used to be here named an identity the product no longer has. They are one
-          control now and the rule above them is gone with the rows they used to fill: see FilingCredits. */}
-      <div className="px-4 py-3">
-        <FilingCredits />
-      </div>
     </aside>
   );
 }
