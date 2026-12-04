@@ -7,6 +7,20 @@
  */
 const KEY = "kada_admin_secret";
 
+const listeners = new Set<() => void>();
+
+function emit(): void {
+  for (const listener of listeners) listener();
+}
+
+/** Same-tab notice that the stored secret changed. The storage event does not fire in the tab that wrote it. */
+export function subscribeAdminSecret(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 export function getAdminSecret(): string {
   try {
     return localStorage.getItem(KEY) ?? "";
@@ -21,4 +35,19 @@ export function setAdminSecret(secret: string): void {
   } catch {
     // Storage can be unavailable (private mode); the console then asks every time, which still works.
   }
+  emit();
+}
+
+/**
+ * Forgets the secret in this browser.
+ *
+ * The deployment still has it. Clearing site data, or this call, only removes the copy this browser replays.
+ */
+export function clearAdminSecret(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Storage can be unavailable; the caller still drops its in-memory copy.
+  }
+  emit();
 }
