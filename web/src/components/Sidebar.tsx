@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import { useLocation } from "react-router";
 import {
@@ -19,7 +20,7 @@ import { NAV_SECTIONS, OPERATOR_NAV, navHrefFor } from "@/components/nav";
 import useSWR from "swr";
 import { adminAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
-import { getAdminSecret } from "@/lib/adminSecret";
+import { getAdminSecret, subscribeAdminSecret } from "@/lib/adminSecret";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 
@@ -44,7 +45,7 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
 
   // Whether this browser holds the operator secret. Without one the routes answer 403, so there is nothing
   // to ask; with one, the cheapest operator route is the check, and its answer is cached for the session.
-  const secret = getAdminSecret();
+  const secret = useSyncExternalStore(subscribeAdminSecret, getAdminSecret, () => "");
   const { data: isOperator } = useSWR(
     token && secret ? "admin-probe" : null,
     async () => {

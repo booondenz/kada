@@ -9,10 +9,13 @@ import { useT } from "@/lib/i18n";
 export function StatusRegion({
   state,
   empty,
+  message,
   onRetry,
 }: {
   state: "loading" | "empty" | "error";
   empty?: string;
+  /** Replaces the generic failure sentence when the caller already knows a more specific one. */
+  message?: string;
   onRetry?: () => void;
 }) {
   const t = useT();
@@ -26,7 +29,7 @@ export function StatusRegion({
   if (state === "error") {
     return (
       <div data-state="error" className="py-16 text-center">
-        <p className="text-sm text-muted">{t("加载失败，请检查网络后重试。")}</p>
+        <p className="text-sm text-muted">{message ?? t("加载失败，请检查网络后重试。")}</p>
         {onRetry ? (
           <button
             type="button"
