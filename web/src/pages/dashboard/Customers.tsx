@@ -94,6 +94,22 @@ export function CustomersView({
           />
           {customers.length > 0 ? (
             <Card className="overflow-hidden p-0">
+              <div className="divide-y divide-border md:hidden">
+                {customers.map((customer) => (
+                  <article key={customer.ip} className="space-y-2 px-4 py-3">
+                    <code className="font-mono text-sm text-foreground">{customer.ip}</code>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+                      <dt className="text-muted-foreground">{t("点击次数")}</dt>
+                      <dd className="font-medium tabular-nums text-foreground">{customer.click_count}</dd>
+                      <dt className="text-muted-foreground">{t("独立链接")}</dt>
+                      <dd className="tabular-nums text-foreground">{customer.unique_links}</dd>
+                      <dt className="text-muted-foreground">{t("最近访问")}</dt>
+                      <dd className="min-w-0 break-words text-foreground">{formatWhen(customer.last_seen, locale)}</dd>
+                    </dl>
+                  </article>
+                ))}
+              </div>
+              <div className="hidden md:block">
               <ScrollTable>
                 <Table>
                   <TableHeader>
@@ -118,6 +134,7 @@ export function CustomersView({
                   </TableBody>
                 </Table>
               </ScrollTable>
+              </div>
             </Card>
           ) : null}
         </>

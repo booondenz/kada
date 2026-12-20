@@ -187,75 +187,8 @@ export function EventsView({
             )}
           </div>
           <Card className="overflow-hidden p-0">
-              <ScrollTable>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("时间")}</TableHead>
-                      <TableHead>{t("短链")}</TableHead>
-                      <TableHead>{t("平台")}</TableHead>
-                      <TableHead>{t("类型")}</TableHead>
-                      <TableHead>{t("行为")}</TableHead>
-                      <TableHead>{t("来源")}</TableHead>
-                      <TableHead>IP</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {events.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={7}>
-                          <StatusRegion state="empty" empty={t("暂无点击事件")} />
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      events.map((event) => {
-                        const parsed = parseReferer(event.referer);
-                        const action = event.action || parsed.action;
-                        const source = parsed.refererUrl;
-                        return (
-                          <TableRow key={event.id}>
-                            <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground">
-                              {new Date(event.created_at).toLocaleString(localeName, {
-                                month: "2-digit",
-                                day: "2-digit",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-1.5">
-                                <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
-                                  {event.short_code}
-                                </code>
-                                <a
-                                  href={safeHref(event.original_url)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-muted-foreground hover:text-foreground"
-                                  title={event.original_url}
-                                >
-                                  <ExternalLink className="size-3" />
-                                </a>
-                              </div>
-                            </TableCell>
-                            <TableCell className="whitespace-nowrap">{platformLabel(event.platform || "unknown", t)}</TableCell>
-                            <TableCell className="whitespace-nowrap">
-                              <Badge variant="outline">{kindLabel(event.kind, t)}</Badge>
-                            </TableCell>
-                            <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                              {action ? actionLabels[action] || action : "—"}
-                            </TableCell>
-                            <TableCell className="max-w-[160px] truncate text-xs text-muted-foreground" title={source}>
-                              {source ? refererHost(source) : t("🔗 直接访问")}
-                            </TableCell>
-                            <TableCell className="font-mono text-xs text-muted-foreground">{event.ip || "—"}</TableCell>
-                          </TableRow>
-                        );
-                      })
-                    )}
-                  </TableBody>
-                </Table>
-              </ScrollTable>
+              <EventStack events={events} localeName={localeName} actionLabels={actionLabels} />
+              <EventTable events={events} localeName={localeName} actionLabels={actionLabels} />
               {totalPages > 1 ? (
                 <div className="flex items-center justify-between border-t border-border px-4 py-3">
                   <p className="text-xs text-muted-foreground">{t("共 {total} 条记录", { total })}</p>
@@ -289,6 +222,152 @@ export function EventsView({
             </Card>
         </>
       ) : null}
+    </div>
+  );
+}
+
+function eventFields(event: ClickEvent, actionLabels: Record<string, string>) {
+  const parsed = parseReferer(event.referer);
+  const action = event.action || parsed.action;
+  return {
+    action: action ? actionLabels[action] || action : "—",
+    source: parsed.refererUrl,
+  };
+}
+
+function formatEventTime(value: string, localeName: string) {
+  return new Date(value).toLocaleString(localeName, {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function EventStack({
+  events,
+  localeName,
+  actionLabels,
+}: {
+  events: ClickEvent[];
+  localeName: string;
+  actionLabels: Record<string, string>;
+}) {
+  const t = useT();
+  return (
+    <div className="divide-y divide-border md:hidden">
+      {events.length === 0 ? (
+        <StatusRegion state="empty" empty={t("暂无点击事件")} />
+      ) : (
+        events.map((event) => {
+          const { action, source } = eventFields(event, actionLabels);
+          return (
+            <article key={event.id} className="space-y-2 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-xs text-muted-foreground">{formatEventTime(event.created_at, localeName)}</p>
+                <Badge variant="outline">{kindLabel(event.kind, t)}</Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">{event.short_code}</code>
+                <a
+                  href={safeHref(event.original_url)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-muted-foreground hover:text-foreground"
+                  title={event.original_url}
+                >
+                  <ExternalLink className="size-3" />
+                </a>
+                <span className="text-sm text-foreground">{platformLabel(event.platform || "unknown", t)}</span>
+              </div>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+                <dt className="text-muted-foreground">{t("行为")}</dt>
+                <dd className="min-w-0 break-words text-foreground">{action}</dd>
+                <dt className="text-muted-foreground">{t("来源")}</dt>
+                <dd className="min-w-0 break-words text-foreground">{source ? refererHost(source) : t("🔗 直接访问")}</dd>
+                <dt className="text-muted-foreground">IP</dt>
+                <dd className="min-w-0 break-all font-mono text-foreground">{event.ip || "—"}</dd>
+              </dl>
+            </article>
+          );
+        })
+      )}
+    </div>
+  );
+}
+
+function EventTable({
+  events,
+  localeName,
+  actionLabels,
+}: {
+  events: ClickEvent[];
+  localeName: string;
+  actionLabels: Record<string, string>;
+}) {
+  const t = useT();
+  return (
+    <div className="hidden md:block">
+      <ScrollTable>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("时间")}</TableHead>
+              <TableHead>{t("短链")}</TableHead>
+              <TableHead>{t("平台")}</TableHead>
+              <TableHead>{t("类型")}</TableHead>
+              <TableHead>{t("行为")}</TableHead>
+              <TableHead>{t("来源")}</TableHead>
+              <TableHead>IP</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {events.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7}>
+                  <StatusRegion state="empty" empty={t("暂无点击事件")} />
+                </TableCell>
+              </TableRow>
+            ) : (
+              events.map((event) => {
+                const { action, source } = eventFields(event, actionLabels);
+                return (
+                  <TableRow key={event.id}>
+                    <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground">
+                      {formatEventTime(event.created_at, localeName)}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1.5">
+                        <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+                          {event.short_code}
+                        </code>
+                        <a
+                          href={safeHref(event.original_url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-muted-foreground hover:text-foreground"
+                          title={event.original_url}
+                        >
+                          <ExternalLink className="size-3" />
+                        </a>
+                      </div>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">{platformLabel(event.platform || "unknown", t)}</TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <Badge variant="outline">{kindLabel(event.kind, t)}</Badge>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{action}</TableCell>
+                    <TableCell className="max-w-[160px] truncate text-xs text-muted-foreground" title={source}>
+                      {source ? refererHost(source) : t("🔗 直接访问")}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{event.ip || "—"}</TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </ScrollTable>
     </div>
   );
 }

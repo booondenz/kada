@@ -489,36 +489,59 @@ function dash(value: string) {
 function FieldTable({ rows, label }: { rows: ApiField[]; label: string }) {
   const t = useT();
   return (
-    <ScrollTable>
-      <Table className="min-w-[56rem]" aria-labelledby={label}>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-10 text-destructive" aria-label={t("必填")}>
-              *
-            </TableHead>
-            <TableHead>{t("参数名")}</TableHead>
-            <TableHead>{t("字段类型")}</TableHead>
-            <TableHead>{t("格式")}</TableHead>
-            <TableHead>{t("说明")}</TableHead>
-            <TableHead>{t("示例")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.name} data-field={row.name}>
-              <TableCell className="font-semibold text-destructive">{row.required ? "*" : ""}</TableCell>
-              <TableCell>
-                <code className="font-mono text-xs text-foreground">{row.name}</code>
-              </TableCell>
-              <TableCell className="whitespace-nowrap">{row.type}</TableCell>
-              <TableCell className="text-xs text-muted-foreground">{row.format ? t(row.format) : "—"}</TableCell>
-              <TableCell>{t(row.description)}</TableCell>
-              <TableCell className="font-mono text-xs text-muted-foreground">{dash(row.example)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </ScrollTable>
+    <>
+      <div className="divide-y divide-border md:hidden" aria-labelledby={label}>
+        {rows.map((row) => (
+          <article key={row.name} data-field={row.name} className="space-y-2 px-4 py-3">
+            <div className="flex flex-wrap items-baseline gap-2">
+              {row.required ? <span className="font-semibold text-destructive">*</span> : null}
+              <code className="break-all font-mono text-sm text-foreground">{row.name}</code>
+              <span className="text-xs text-muted-foreground">{row.type}</span>
+            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+              <dt className="text-muted-foreground">{t("格式")}</dt>
+              <dd className="min-w-0 break-words text-foreground">{row.format ? t(row.format) : "—"}</dd>
+              <dt className="text-muted-foreground">{t("说明")}</dt>
+              <dd className="min-w-0 break-words text-foreground">{t(row.description)}</dd>
+              <dt className="text-muted-foreground">{t("示例")}</dt>
+              <dd className="min-w-0 break-all font-mono text-foreground">{dash(row.example)}</dd>
+            </dl>
+          </article>
+        ))}
+      </div>
+      <div className="hidden md:block">
+        <ScrollTable>
+          <Table className="min-w-[56rem]" aria-labelledby={label}>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10 text-destructive" aria-label={t("必填")}>
+                  *
+                </TableHead>
+                <TableHead>{t("参数名")}</TableHead>
+                <TableHead>{t("字段类型")}</TableHead>
+                <TableHead>{t("格式")}</TableHead>
+                <TableHead>{t("说明")}</TableHead>
+                <TableHead>{t("示例")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={row.name} data-field={row.name}>
+                  <TableCell className="font-semibold text-destructive">{row.required ? "*" : ""}</TableCell>
+                  <TableCell>
+                    <code className="font-mono text-xs text-foreground">{row.name}</code>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">{row.type}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{row.format ? t(row.format) : "—"}</TableCell>
+                  <TableCell>{t(row.description)}</TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{dash(row.example)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </ScrollTable>
+      </div>
+    </>
   );
 }
 
@@ -610,7 +633,17 @@ export default function ApiPage() {
       </DocCard>
 
       <DocCard id="api-status" title={t("状态码")}>
-        <ScrollTable>
+        <div className="divide-y divide-border md:hidden" aria-labelledby="api-status">
+          {STATUS_CODES.map((status) => (
+            <article key={status.code} data-status={status.code} className="space-y-2 px-4 py-3">
+              <Badge variant={status.code === 201 ? "success" : "destructive"} className="font-mono">
+                {status.code}
+              </Badge>
+              <p className="break-words text-sm text-foreground">{t(status.description)}</p>
+            </article>
+          ))}
+        </div>
+        <div className="hidden md:block">
           <Table aria-labelledby="api-status">
             <TableHeader>
               <TableRow>
@@ -626,12 +659,12 @@ export default function ApiPage() {
                       {status.code}
                     </Badge>
                   </TableCell>
-                  <TableCell>{t(status.description)}</TableCell>
+                  <TableCell className="whitespace-normal">{t(status.description)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </ScrollTable>
+        </div>
       </DocCard>
 
       <Card className="space-y-3 p-5">

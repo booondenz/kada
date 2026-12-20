@@ -31,12 +31,12 @@ export function TableHead({ className, ...props }: ComponentProps<"th">) {
   return (
     <th
       data-slot="table-head"
-      className={cn("h-10 px-4 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground", className)}
+      className={cn("h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground", className)}
       {...props}
     />
   );
 }
 
 export function TableCell({ className, ...props }: ComponentProps<"td">) {
-  return <td data-slot="table-cell" className={cn("px-4 py-3 align-middle", className)} {...props} />;
+  return <td data-slot="table-cell" className={cn("px-4 py-3 align-middle break-words", className)} {...props} />;
 }
