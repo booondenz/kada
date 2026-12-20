@@ -1,6 +1,10 @@
 import { StatusRegion } from "@/components/StatusRegion";
-import { Button } from "@/components/ui/Button";
-import { Field, inputClass } from "@/components/ui/Field";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/select";
 import { PageHeader } from "@/components/ui/PageHeader";
 import type { AbuseReport, LinkBlockRecord } from "@/lib/api";
 import { useI18n, useT } from "@/lib/i18n";
@@ -55,14 +59,8 @@ export type ModerationScreenProps = {
   records: LinkBlockRecord[];
 };
 
-const SHELL = "mx-auto max-w-3xl space-y-6 pt-4 sm:pt-8";
+const SHELL = "mx-auto max-w-3xl space-y-6";
 
-/**
- * The operator console, drawn from state the page already decided.
- *
- * The gate, the list, and the decision are one screen so a failure cannot fall through into the empty
- * sentence, and so confirming a stop is a second control rather than the first click.
- */
 export function ModerationScreen(props: ModerationScreenProps) {
   const t = useT();
   const { locale } = useI18n();
@@ -71,31 +69,33 @@ export function ModerationScreen(props: ModerationScreenProps) {
     const wrong = props.phase === "denied";
     return (
       <div data-screen="unlock" className={SHELL}>
-        <PageHeader
-          title={t("运营")}
-          description={t("这是部署时配置的 ADMIN_SECRET，只保存在这个浏览器里，清除站点数据后需要重新输入。")}
-        />
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            props.onUnlock();
-          }}
-          className="max-w-md space-y-4"
-        >
-          <Field id="moderation-secret" label={t("运营密钥")} error={wrong ? t("密钥不对。") : undefined}>
-            <input
-              id="moderation-secret"
-              type="password"
-              value={props.secretInput}
-              onChange={(event) => props.onSecretInput(event.target.value)}
-              className={inputClass(wrong)}
-              autoComplete="off"
-            />
-          </Field>
-          <Button type="submit" disabled={!props.secretInput.trim()}>
-            {t("进入")}
-          </Button>
-        </form>
+        <Card className="mx-auto max-w-md p-6">
+          <PageHeader
+            title={t("运营")}
+            description={t("这是部署时配置的 ADMIN_SECRET，只保存在这个浏览器里，清除站点数据后需要重新输入。")}
+          />
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              props.onUnlock();
+            }}
+            className="mt-6 space-y-4"
+          >
+            <Field id="moderation-secret" label={t("运营密钥")} error={wrong ? t("密钥不对。") : undefined}>
+              <Input
+                id="moderation-secret"
+                type="password"
+                value={props.secretInput}
+                onChange={(event) => props.onSecretInput(event.target.value)}
+                aria-invalid={wrong}
+                autoComplete="off"
+              />
+            </Field>
+            <Button type="submit" disabled={!props.secretInput.trim()}>
+              {t("进入")}
+            </Button>
+          </form>
+        </Card>
       </div>
     );
   }
@@ -136,21 +136,20 @@ export function ModerationScreen(props: ModerationScreenProps) {
         <StatusRegion state="error" message={props.listMessage} onRetry={props.onRetry} />
       ) : null}
       {props.phase === "ready" ? (
-      <section className="rounded-xl border border-line bg-canvas">
+      <Card className="overflow-hidden p-0">
         <div className="space-y-3 px-5 py-4">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-muted">{windowLabel}</p>
+            <p className="text-sm text-muted-foreground">{windowLabel}</p>
             <Button variant="ghost" size="sm" onClick={props.onRetry}>
               {t("重新加载")}
             </Button>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <Field id="moderation-reason-filter" label={t("按原因筛选")}>
-              <select
+              <NativeSelect
                 id="moderation-reason-filter"
                 value={props.reasonFilter}
                 onChange={(event) => props.onReasonFilter(event.target.value as ReasonFilter)}
-                className={inputClass()}
               >
                 <option value="all">{t("全部原因")}</option>
                 {REPORT_REASONS.map((reason) => (
@@ -158,27 +157,25 @@ export function ModerationScreen(props: ModerationScreenProps) {
                     {t(reasonLabelKey(reason))}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </Field>
             <Field id="moderation-status-filter" label={t("按状态筛选")}>
-              <select
+              <NativeSelect
                 id="moderation-status-filter"
                 value={props.statusFilter}
                 onChange={(event) => props.onStatusFilter(event.target.value as StatusFilter)}
-                className={inputClass()}
               >
                 <option value="all">{t("全部状态")}</option>
                 <option value="blocked">{t("该链接当前已停用")}</option>
                 <option value="open">{t("该链接当前未停用")}</option>
                 <option value="missing">{t("短链已不存在")}</option>
-              </select>
+              </NativeSelect>
             </Field>
             <Field id="moderation-text-filter" label={t("搜索短码、详情或联系方式")}>
-              <input
+              <Input
                 id="moderation-text-filter"
                 value={props.textFilter}
                 onChange={(event) => props.onTextFilter(event.target.value)}
-                className={inputClass()}
               />
             </Field>
           </div>
@@ -190,7 +187,7 @@ export function ModerationScreen(props: ModerationScreenProps) {
             empty={props.filtering ? t("没有匹配的举报") : t("还没有人举报。")}
           />
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-border">
             {props.reports.map((report) => {
               const status = reportStatus(report);
               const selected = report.id === props.selectedId;
@@ -200,70 +197,67 @@ export function ModerationScreen(props: ModerationScreenProps) {
                   data-code={report.short_code}
                   data-selected={selected ? "true" : "false"}
                   className={cn(
-                    "px-5 py-4 transition-colors duration-200",
-                    selected && "bg-brand-soft text-brand-ink",
+                    "px-5 py-4",
+                    selected && "bg-sidebar-accent text-sidebar-accent-foreground",
                   )}
                 >
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <button
                       type="button"
                       onClick={() => props.onSelect(report)}
-                      className="rounded-md bg-muted-surface px-2 py-0.5 font-mono text-sm text-brand-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                      className="rounded-md bg-muted px-2 py-0.5 font-mono text-sm text-foreground hover:underline focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none"
                     >
                       {report.short_code}
                     </button>
-                    <span className="rounded-full bg-muted-surface px-1.5 py-0.5 text-[10px] text-muted">
-                      {t(reasonLabelKey(report.reason))}
-                    </span>
-                    <span className="text-xs text-faint">{formatWhen(report.created_at, locale)}</span>
+                    <Badge variant="secondary">{t(reasonLabelKey(report.reason))}</Badge>
+                    <span className="text-xs text-muted-foreground">{formatWhen(report.created_at, locale)}</span>
                     {status === "blocked" ? (
-                      <span className="text-xs font-medium text-danger">{t("该链接已被停止访问")}</span>
+                      <span className="text-xs font-medium text-destructive">{t("该链接已被停止访问")}</span>
                     ) : status === "missing" ? (
-                      <span className="text-xs text-muted">{t("该短链已不存在")}</span>
+                      <span className="text-xs text-muted-foreground">{t("该短链已不存在")}</span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => props.onSelect(report)}
-                        className="text-xs text-brand-ink hover:underline"
+                        className="text-xs text-foreground underline-offset-4 hover:underline"
                       >
                         {t("据此停用")}
                       </button>
                     )}
                   </div>
-                  {report.detail ? <p className="mt-1 text-sm text-body">{report.detail}</p> : null}
-                  {report.contact ? <p className="mt-1 text-xs text-faint">{report.contact}</p> : null}
+                  {report.detail ? <p className="mt-1 text-sm text-foreground">{report.detail}</p> : null}
+                  {report.contact ? <p className="mt-1 text-xs text-muted-foreground">{report.contact}</p> : null}
                 </li>
               );
             })}
           </ul>
         )}
-      </section>
+      </Card>
       ) : null}
 
-      <section className="space-y-3 rounded-xl border border-line bg-canvas p-5">
+      <Card className="space-y-3 p-5">
         <Field id="moderation-code" label={t("短链代码")}>
-          <input
+          <Input
             id="moderation-code"
             value={props.code}
             onChange={(event) => props.onCode(event.target.value)}
-            className={inputClass(false, "font-mono")}
+            className="font-mono"
           />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id="moderation-reason" label={t("停用原因")} error={props.reasonError ?? undefined}>
-            <input
+            <Input
               id="moderation-reason"
               value={props.reason}
               onChange={(event) => props.onReason(event.target.value)}
-              className={inputClass(Boolean(props.reasonError))}
+              aria-invalid={Boolean(props.reasonError)}
             />
           </Field>
           <Field id="moderation-evidence" label={t("证据（举报编号或链接）")}>
-            <input
+            <Input
               id="moderation-evidence"
               value={props.evidence}
               onChange={(event) => props.onEvidence(event.target.value)}
-              className={inputClass()}
             />
           </Field>
         </div>
@@ -290,13 +284,13 @@ export function ModerationScreen(props: ModerationScreenProps) {
         </div>
 
         {props.confirm ? (
-          <div data-confirm={props.confirm} className="space-y-3 border-t border-line pt-3 transition-colors duration-200">
-            <p className="text-sm text-body">
+          <div data-confirm={props.confirm} className="space-y-3 border-t border-border pt-3">
+            <p className="text-sm text-foreground">
               {props.confirm === "block"
                 ? t("即将停止短链 {code} 的访问。", { code: props.code.trim() })
                 : t("即将恢复短链 {code} 的跳转。", { code: props.code.trim() })}
             </p>
-            <p className="text-sm text-body">
+            <p className="text-sm text-foreground">
               {props.confirm === "block"
                 ? t("确认后，访客再打开这条短链会看到链接已停止访问，而不会看到「未找到」。")
                 : t("确认后，这条短链将恢复跳转。")}
@@ -312,9 +306,9 @@ export function ModerationScreen(props: ModerationScreenProps) {
           </div>
         ) : null}
 
-        {props.actionError ? <p className="text-sm text-danger">{props.actionError}</p> : null}
+        {props.actionError ? <p className="text-sm text-destructive">{props.actionError}</p> : null}
 
-        {props.history !== "idle" ? <h2 className="text-sm font-semibold text-strong">{t("处理记录")}</h2> : null}
+        {props.history !== "idle" ? <h2 className="text-sm font-semibold text-foreground">{t("处理记录")}</h2> : null}
         {props.history === "loading" ? (
           <div data-history="loading">
             <StatusRegion state="loading" />
@@ -326,21 +320,21 @@ export function ModerationScreen(props: ModerationScreenProps) {
           </div>
         ) : null}
         {props.history === "empty" ? (
-          <p data-history="empty" className="text-sm text-muted">
+          <p data-history="empty" className="text-sm text-muted-foreground">
             {t("这条短链还没有处理记录。")}
           </p>
         ) : null}
         {props.history === "ready" ? (
           <div data-history="ready" className="space-y-2">
             {props.records.length === HISTORY_LIMIT ? (
-              <p className="text-sm text-muted">{t("仅显示最近 50 条记录")}</p>
+              <p className="text-sm text-muted-foreground">{t("仅显示最近 50 条记录")}</p>
             ) : null}
-            <ul className="space-y-2 border-t border-line pt-3 text-sm text-body">
+            <ul className="space-y-2 border-t border-border pt-3 text-sm text-foreground">
               {props.records.map((row) => (
                 <li key={row.id} className="flex flex-wrap gap-x-2">
-                  <span className="text-muted">{formatWhen(row.created_at, locale)}</span>
+                  <span className="text-muted-foreground">{formatWhen(row.created_at, locale)}</span>
                   <span>{row.reason}</span>
-                  {row.evidence ? <span className="text-muted">{row.evidence}</span> : null}
+                  {row.evidence ? <span className="text-muted-foreground">{row.evidence}</span> : null}
                   <span>{t("运营")}</span>
                   {row.lifted_at ? (
                     <span>{t("已于 {time} 恢复访问。", { time: formatWhen(row.lifted_at, locale) })}</span>
@@ -355,7 +349,7 @@ export function ModerationScreen(props: ModerationScreenProps) {
             </ul>
           </div>
         ) : null}
-      </section>
+      </Card>
     </div>
   );
 }

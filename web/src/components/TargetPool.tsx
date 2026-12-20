@@ -3,17 +3,16 @@ import useSWR from "swr";
 import { toast } from "sonner";
 import { linksAPI, uploadsAPI } from "@/lib/api";
 import type { LinkTarget } from "@/lib/api";
-import { buttonClass } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/select";
 import { StatusRegion } from "@/components/StatusRegion";
-import { inputClass } from "@/components/ui/Field";
 import { useT } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/context";
 import { formatWhen, localeTag } from "@/lib/localeFormat";
 
-/**
- * A row as the form holds it: the API speaks RFC 3339 and the date input speaks days, so `expiresAt` is the
- * `YYYY-MM-DD` part a person picked.
- */
 interface Draft {
   url: string;
   weight: number;
@@ -46,19 +45,10 @@ const BLANK_TARGET: Draft = {
   expiresAt: "",
 };
 
-// A group code runs out: WeChat's last seven days, and the QR itself stops admitting anyone once the group
-// is full. The pool skips an expired target on its own; these two say so to the one person who can replace
-// it, on the row where the replacement happens.
 const expired = (date: string) => new Date(`${date}T23:59:59Z`).getTime() <= Date.now();
 const expiresWithin = (date: string, days: number) =>
   !expired(date) && new Date(`${date}T23:59:59Z`).getTime() - Date.now() <= days * 86_400_000;
 
-/**
- * The pool of destinations behind one link, and the form that replaces it.
- *
- * It owns its own read as well as its own write: a pool is a routing decision with statistics attached, and
- * the redirect carries it on every hit, so it never rides along with the ordinary link read.
- */
 export function TargetPool({ token, linkId }: { token: string; linkId: number }) {
   const t = useT();
   const { locale } = useI18n();
@@ -67,7 +57,6 @@ export function TargetPool({ token, linkId }: { token: string; linkId: number })
     () => linksAPI.targets(token, linkId),
   );
 
-  // null means "not editing": the rows below the button are what the link currently does.
   const [draft, setDraft] = useState<Draft[] | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -77,9 +66,6 @@ export function TargetPool({ token, linkId }: { token: string; linkId: number })
     setDraft((prev) => prev && prev.map((target, i) => (i === index ? { ...target, ...patch } : target)));
   };
 
-  // A group code is an image, and the image has to be hosted somewhere the visitor can see it - which is
-  // what the upload route is for. The target keeps the file's URL, so replacing the code later is editing
-  // the row rather than reprinting anything.
   const uploadImage = async (index: number, file: File) => {
     try {
       const uploaded = await uploadsAPI.create(token, file);
@@ -104,8 +90,6 @@ export function TargetPool({ token, linkId }: { token: string; linkId: number })
           daily_quota: target.dailyQuota,
           enabled: target.enabled,
           kind: target.kind,
-          // The end of the chosen day, in UTC: the owner picks a date rather than a time, and the target
-          // stays live through it.
           expires_at: target.expiresAt ? `${target.expiresAt}T23:59:59Z` : undefined,
         })),
       );
@@ -131,21 +115,15 @@ export function TargetPool({ token, linkId }: { token: string; linkId: number })
     return (
       <div className="space-y-2">
         {draft.map((target, index) => (
-          <div key={index} className="space-y-2 rounded-lg border border-line p-2">
+          <div key={index} className="space-y-2 rounded-md border border-border p-3">
             <div className="flex gap-2">
-              <input
+              <Input
                 value={target.url}
                 onChange={(e) => update(index, { url: e.target.value })}
                 placeholder="https://"
-                className={`${inputClass()} min-w-0 flex-1 font-mono text-xs`}
+                className="min-w-0 flex-1 font-mono text-xs"
               />
-              <label
-                className={buttonClass({
-                  variant: "secondary",
-                  size: "sm",
-                  className: "shrink-0 cursor-pointer",
-                })}
-              >
+              <label className="inline-flex h-8 shrink-0 cursor-pointer items-center rounded-md border border-input bg-background px-3 text-sm hover:bg-accent">
                 {t("上传二维码")}
                 <input
                   type="file"
@@ -160,76 +138,70 @@ export function TargetPool({ token, linkId }: { token: string; linkId: number })
               </label>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-              <select
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <NativeSelect
                 value={target.kind}
                 onChange={(e) => update(index, { kind: e.target.value as "url" | "wechat_group" })}
-                className={inputClass()}
+                className="w-auto"
                 title={t("目标类型")}
               >
                 <option value="url">{t("普通链接")}</option>
                 <option value="wechat_group">{t("微信群二维码")}</option>
-              </select>
-              <input
+              </NativeSelect>
+              <Input
                 type="number"
                 min={0}
                 value={target.weight}
                 onChange={(e) => update(index, { weight: Number(e.target.value) })}
                 title={t("权重")}
-                className={`${inputClass()} w-20`}
+                className="w-20"
               />
-              <input
+              <Input
                 type="number"
                 min={0}
                 value={target.dailyQuota}
                 onChange={(e) => update(index, { dailyQuota: Number(e.target.value) })}
                 title={t("每日上限")}
-                className={`${inputClass()} w-24`}
+                className="w-24"
               />
-              <input
+              <Input
                 type="date"
                 lang={localeTag(locale)}
                 value={target.expiresAt}
                 onChange={(e) => update(index, { expiresAt: e.target.value })}
                 title={t("有效期")}
-                className={inputClass()}
+                className="w-auto"
               />
               <label className="flex items-center gap-1">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={target.enabled}
-                  onChange={(e) => update(index, { enabled: e.target.checked })}
+                  onCheckedChange={(value) => update(index, { enabled: value === true })}
                 />
                 {t("启用")}
               </label>
-              <button
-                onClick={() =>
-                  setDraft((prev) => prev && prev.filter((_, i) => i !== index))
-                }
-                className="ml-auto text-danger"
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="ml-auto text-destructive"
+                onClick={() => setDraft((prev) => prev && prev.filter((_, i) => i !== index))}
               >
                 {t("删除")}
-              </button>
+              </Button>
             </div>
           </div>
         ))}
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setDraft((prev) => [...(prev ?? []), BLANK_TARGET])}
-            className={buttonClass({ variant: "secondary", size: "sm" })}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={() => setDraft((prev) => [...(prev ?? []), BLANK_TARGET])}>
             {t("添加目标")}
-          </button>
-          <button onClick={save} disabled={saving} className={buttonClass({ size: "sm" })}>
+          </Button>
+          <Button type="button" size="sm" onClick={save} disabled={saving}>
             {saving ? t("保存中...") : t("保存分流")}
-          </button>
-          <button
-            onClick={() => setDraft(null)}
-            className={buttonClass({ variant: "ghost", size: "sm" })}
-          >
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(null)}>
             {t("取消")}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -238,50 +210,49 @@ export function TargetPool({ token, linkId }: { token: string; linkId: number })
   return (
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-xs text-muted">
+        <p className="text-xs text-muted-foreground">
           {t("设置多个目标后，访客会按权重被分流；全部停用或满额时链接不再跳转")}
         </p>
-        <button
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="shrink-0"
           onClick={() => setDraft(targets.length > 0 ? targets : [BLANK_TARGET])}
-          className={buttonClass({ variant: "secondary", size: "sm", className: "shrink-0" })}
         >
           {targets.length > 0 ? t("编辑") : t("添加目标")}
-        </button>
+        </Button>
       </div>
 
       {targets.length === 0 ? (
-        <p className="text-sm text-muted">{t("没有分流目标，访客会直接跳到原目标地址")}</p>
+        <p className="text-sm text-muted-foreground">{t("没有分流目标，访客会直接跳到原目标地址")}</p>
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+        <ul className="divide-y divide-border overflow-hidden rounded-md border border-border">
           {targets.map((target, index) => (
             <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
-              <span
-                className={`size-1.5 shrink-0 rounded-full ${target.enabled ? "bg-emerald-500" : "bg-muted-surface"}`}
-              />
-              <span className="min-w-0 flex-1 truncate font-mono text-xs text-body">{target.url}</span>
+              <span className={`size-1.5 shrink-0 rounded-full ${target.enabled ? "bg-success" : "bg-muted"}`} />
+              <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">{target.url}</span>
               {target.kind === "wechat_group" && (
-                <span className="shrink-0 rounded-full bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">
-                  {t("微信群二维码")}
-                </span>
+                <Badge variant="secondary">{t("微信群二维码")}</Badge>
               )}
               {target.expiresAt && (
                 <span
                   className={`shrink-0 text-xs tabular-nums ${
-                    expiresWithin(target.expiresAt, 3) ? "font-medium text-amber-600" : "text-muted"
+                    expiresWithin(target.expiresAt, 3) ? "font-medium text-warning" : "text-muted-foreground"
                   }`}
                 >
                   {expired(target.expiresAt) ? t("已过期") : `${t("有效期至")} ${formatWhen(target.expiresAt, locale)}`}
                 </span>
               )}
-              <span className="shrink-0 text-xs text-muted tabular-nums">
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                 {t("权重")} {target.weight}
               </span>
               {target.dailyQuota > 0 && (
-                <span className="shrink-0 text-xs text-muted tabular-nums">
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                   {t("每日上限")} {target.dailyQuota}
                 </span>
               )}
-              <span className="shrink-0 text-xs text-muted tabular-nums">
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                 {target.clicks.toLocaleString()} {t("点击")}
               </span>
             </li>

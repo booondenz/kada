@@ -1,22 +1,27 @@
 import { useState } from "react";
-import { Tag, Plus, Trash2, Check, X } from "lucide-react";
+import { Plus, Trash2, Check, X } from "lucide-react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { tagsAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
-import { Button } from "@/components/ui/Button";
+import { tagInk } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatusRegion } from "@/components/StatusRegion";
 
 const TAG_COLORS = [
-  "#3B82F6", // blue
-  "#10B981", // emerald
-  "#F59E0B", // amber
-  "#EF4444", // red
-  "#8B5CF6", // violet
-  "#EC4899", // pink
-  "#06B6D4", // cyan
-  "#F97316", // orange
+  "#2563EB",
+  "#10B981",
+  "#F59E0B",
+  "#EF4444",
+  "#8B5CF6",
+  "#EC4899",
+  "#06B6D4",
+  "#F97316",
 ];
 
 interface TagItem {
@@ -72,50 +77,34 @@ export default function TagsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title={t("用标签标记和筛选链接")} />
+      <PageHeader title={t("标签")} description={t("用标签标记和筛选链接")} />
 
-      {/* Create new tag */}
-      <div className="rounded-xl border border-line bg-canvas shadow-sm p-4">
+      <Card className="p-4">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             handleCreate();
           }}
-          className="flex items-center gap-3 flex-wrap"
+          className="flex flex-wrap items-center gap-3"
         >
-          <div
-            className="flex size-9 items-center justify-center rounded-lg shrink-0"
-            style={{ backgroundColor: newColor + "18" }}
-          >
-            <Tag className="size-4" style={{ color: newColor }} />
-          </div>
-          <input
+          <Input
             type="text"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder={t("新建标签...")}
-            className="flex-1 min-w-[140px] border-none bg-transparent text-sm text-strong placeholder:text-faint focus:outline-none"
+            className="min-w-[140px] flex-1"
             maxLength={30}
           />
 
-          {/* Color selector */}
           <div className="flex items-center gap-1.5">
             {TAG_COLORS.map((c) => (
               <button
                 key={c}
                 type="button"
+                aria-label={c}
                 onClick={() => setNewColor(c)}
-                className={`size-5 rounded-full transition-all ${
-                  c === newColor
-                    ? "scale-110"
-                    : "hover:scale-105"
-                }`}
-                style={{
-                  backgroundColor: c,
-                  ...(c === newColor
-                    ? { boxShadow: `0 0 0 2px white, 0 0 0 4px ${c}` }
-                    : {}),
-                }}
+                className={`size-5 rounded-full border border-border ${c === newColor ? "ring-2 ring-ring ring-offset-2 ring-offset-background" : ""}`}
+                style={{ backgroundColor: c }}
               />
             ))}
           </div>
@@ -125,78 +114,48 @@ export default function TagsPage() {
             {t("新建")}
           </Button>
         </form>
-      </div>
+      </Card>
 
-      {/* One sentence and a reload, as on every list page: the emoji, the heading and the paragraph are
-          gone, because a failed request does not need a layout. */}
       {error ? (
-        <div className="py-16 text-center">
-          <p className="text-sm text-muted">{t("加载失败，请检查网络后重试。")}</p>
-          <button
-            onClick={() => mutate()}
-            className="mt-3 text-sm font-medium text-brand-ink hover:text-brand"
-          >
-            {t("重新加载")}
-          </button>
-        </div>
+        <StatusRegion state="error" onRetry={() => mutate()} />
       ) : isLoading ? (
-        /* Skeleton */
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div
-              key={i}
-              className="animate-pulse rounded-full h-8 w-20 bg-muted-surface"
-            />
+            <Skeleton key={i} className="h-8 w-20 rounded-md" />
           ))}
         </div>
       ) : tags.length === 0 ? (
-        /* Empty state: one line, because the creating happens in the form above. */
-        <p className="py-16 text-center text-sm text-muted">{t("还没有标签")}</p>
+        <StatusRegion state="empty" empty={t("还没有标签")} />
       ) : (
-        /* Tag list - pill style */
         <div className="flex flex-wrap gap-2">
-          {tags.map((tag) => (
-            <div
-              key={tag.id}
-              className="group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition"
-              style={{
-                backgroundColor: (tag.color || "#3B82F6") + "15",
-                color: tag.color || "#3B82F6",
-              }}
-            >
-              {tag.name}
-              <span className="text-xs opacity-60">
-                {tag.link_count ?? 0}
-              </span>
+          {tags.map((tag) => {
+            const fill = tag.color || TAG_COLORS[0];
+            return (
+              <div
+                key={tag.id}
+                className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium"
+                style={{ backgroundColor: fill, color: tagInk(fill) }}
+              >
+                {tag.name}
+                <span className="text-xs opacity-70">{tag.link_count ?? 0}</span>
 
-              {deletingId === tag.id ? (
-                <span className="inline-flex items-center gap-1 ml-1">
-                  <button
-                    onClick={() => handleDelete(tag.id)}
-                    className="hover:opacity-80 transition"
-                    title={t("确认删除")}
-                  >
-                    <Check className="size-3" />
+                {deletingId === tag.id ? (
+                  <span className="ml-1 inline-flex items-center gap-1">
+                    <button type="button" onClick={() => handleDelete(tag.id)} title={t("确认删除")}>
+                      <Check className="size-3" />
+                    </button>
+                    <button type="button" onClick={() => setDeletingId(null)} title={t("取消")}>
+                      <X className="size-3" />
+                    </button>
+                  </span>
+                ) : (
+                  <button type="button" onClick={() => setDeletingId(tag.id)} className="ml-1" title={t("删除标签")}>
+                    <Trash2 className="size-3" />
                   </button>
-                  <button
-                    onClick={() => setDeletingId(null)}
-                    className="hover:opacity-80 transition"
-                    title={t("取消")}
-                  >
-                    <X className="size-3" />
-                  </button>
-                </span>
-              ) : (
-                <button
-                  onClick={() => setDeletingId(tag.id)}
-                  className="opacity-0 group-hover:opacity-100 hover:opacity-80 transition ml-1"
-                  title={t("删除标签")}
-                >
-                  <Trash2 className="size-3" />
-                </button>
-              )}
-            </div>
-          ))}
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

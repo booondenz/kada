@@ -7,6 +7,12 @@ import { useI18n, useT } from "@/lib/i18n";
 import { localeTag } from "@/lib/localeFormat";
 import { safeHref } from "@/lib/utils";
 import { StatusRegion } from "@/components/StatusRegion";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { ScrollTable } from "@/components/ui/scroll-table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BreakdownCard } from "@/components/insight/BreakdownCard";
 import { InsightHeader } from "@/components/insight/InsightHeader";
 import { platformLabel } from "@/components/insight/labels";
@@ -156,6 +162,7 @@ export function EventsView({
 
   return (
     <div className="space-y-4" data-state={phase === "empty" ? "empty" : undefined}>
+      <PageHeader title={t("事件")} />
       {phase === "loading" ? <StatusRegion state="loading" /> : null}
       {phase === "error" ? <StatusRegion state="error" onRetry={onRetry} /> : null}
       {showBoard ? (
@@ -171,109 +178,115 @@ export function EventsView({
           />
           <div className="lg:max-w-md">
             {kindsPending ? (
-              <section className="rounded-xl border border-line bg-canvas">
-                <h2 className="px-5 pt-5 text-sm font-medium text-body">{t("类型")}</h2>
+              <Card>
+                <h2 className="px-5 pt-5 text-sm font-medium text-foreground">{t("类型")}</h2>
                 <StatusRegion state="loading" />
-              </section>
+              </Card>
             ) : (
               <BreakdownCard title={t("类型")} rows={kindRows} empty={t("暂无点击事件")} />
             )}
           </div>
-          <div className="overflow-hidden rounded-xl border border-line bg-canvas">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-line bg-subtle">
-                      <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-medium text-muted">{t("时间")}</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-medium text-muted">{t("短链")}</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-medium text-muted">{t("平台")}</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-medium text-muted">{t("类型")}</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-medium text-muted">{t("行为")}</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-medium text-muted">{t("来源")}</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-medium text-muted">IP</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+          <Card className="overflow-hidden p-0">
+              <ScrollTable>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("时间")}</TableHead>
+                      <TableHead>{t("短链")}</TableHead>
+                      <TableHead>{t("平台")}</TableHead>
+                      <TableHead>{t("类型")}</TableHead>
+                      <TableHead>{t("行为")}</TableHead>
+                      <TableHead>{t("来源")}</TableHead>
+                      <TableHead>IP</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {events.length === 0 ? (
-                      <tr>
-                        <td colSpan={7}>
+                      <TableRow>
+                        <TableCell colSpan={7}>
                           <StatusRegion state="empty" empty={t("暂无点击事件")} />
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ) : (
                       events.map((event) => {
                         const parsed = parseReferer(event.referer);
                         const action = event.action || parsed.action;
                         const source = parsed.refererUrl;
                         return (
-                          <tr key={event.id} className="border-b border-line last:border-0">
-                            <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted">
+                          <TableRow key={event.id}>
+                            <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground">
                               {new Date(event.created_at).toLocaleString(localeName, {
                                 month: "2-digit",
                                 day: "2-digit",
                                 hour: "2-digit",
                                 minute: "2-digit",
                               })}
-                            </td>
-                            <td className="px-4 py-3">
+                            </TableCell>
+                            <TableCell>
                               <div className="flex items-center gap-1.5">
-                                <code className="rounded bg-brand-soft px-1.5 py-0.5 font-mono text-xs text-brand-ink">
+                                <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
                                   {event.short_code}
                                 </code>
                                 <a
                                   href={safeHref(event.original_url)}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-faint hover:text-muted"
+                                  className="text-muted-foreground hover:text-foreground"
                                   title={event.original_url}
                                 >
                                   <ExternalLink className="size-3" />
                                 </a>
                               </div>
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-3 text-body">{platformLabel(event.platform || "unknown", t)}</td>
-                            <td className="whitespace-nowrap px-4 py-3 text-body">{kindLabel(event.kind, t)}</td>
-                            <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap">{platformLabel(event.platform || "unknown", t)}</TableCell>
+                            <TableCell className="whitespace-nowrap">
+                              <Badge variant="outline">{kindLabel(event.kind, t)}</Badge>
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                               {action ? actionLabels[action] || action : "—"}
-                            </td>
-                            <td className="max-w-[160px] truncate px-4 py-3 text-xs text-muted" title={source}>
+                            </TableCell>
+                            <TableCell className="max-w-[160px] truncate text-xs text-muted-foreground" title={source}>
                               {source ? refererHost(source) : t("🔗 直接访问")}
-                            </td>
-                            <td className="px-4 py-3 font-mono text-xs text-faint">{event.ip || "—"}</td>
-                          </tr>
+                            </TableCell>
+                            <TableCell className="font-mono text-xs text-muted-foreground">{event.ip || "—"}</TableCell>
+                          </TableRow>
                         );
                       })
                     )}
-                  </tbody>
-                </table>
-              </div>
+                  </TableBody>
+                </Table>
+              </ScrollTable>
               {totalPages > 1 ? (
-                <div className="flex items-center justify-between border-t border-line px-4 py-3">
-                  <p className="text-xs text-muted">{t("共 {total} 条记录", { total })}</p>
+                <div className="flex items-center justify-between border-t border-border px-4 py-3">
+                  <p className="text-xs text-muted-foreground">{t("共 {total} 条记录", { total })}</p>
                   <div className="flex items-center gap-2">
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("上一页")}
                       onClick={() => onPage(Math.max(1, page - 1))}
                       disabled={page <= 1}
-                      className="rounded-lg p-1.5 text-muted hover:bg-muted-surface disabled:cursor-not-allowed disabled:opacity-30"
                     >
                       <ChevronLeft className="size-4" />
-                    </button>
-                    <span className="text-xs tabular-nums text-muted">
+                    </Button>
+                    <span className="text-xs tabular-nums text-muted-foreground">
                       {page} / {totalPages}
                     </span>
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("下一页")}
                       onClick={() => onPage(Math.min(totalPages, page + 1))}
                       disabled={page >= totalPages}
-                      className="rounded-lg p-1.5 text-muted hover:bg-muted-surface disabled:cursor-not-allowed disabled:opacity-30"
                     >
                       <ChevronRight className="size-4" />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : null}
-            </div>
+            </Card>
         </>
       ) : null}
     </div>

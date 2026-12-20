@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
-import { Toaster } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 
 import { LocaleHtmlLang } from "@/components/LanguageSwitcher";
 import { I18nProvider } from "@/lib/i18n/context";
@@ -23,7 +23,7 @@ createRoot(container).render(
       <I18nProvider>
         <LocaleHtmlLang />
         <RouterProvider router={router} />
-        <Toaster position="top-center" richColors closeButton toastOptions={{ duration: 3000 }} />
+        <Toaster position="top-center" richColors closeButton duration={3000} />
       </I18nProvider>
     </ThemeProvider>
   </StrictMode>

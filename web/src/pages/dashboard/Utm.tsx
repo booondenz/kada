@@ -1,13 +1,17 @@
 import { useState } from "react";
-import { ArrowRightLeft, Plus, Trash2, Check, X, Copy } from "lucide-react";
+import { Plus, Trash2, Check, X, Copy } from "lucide-react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { utmAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
-import { Button } from "@/components/ui/Button";
-import { inputClass } from "@/components/ui/Field";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatusRegion } from "@/components/StatusRegion";
 
 interface UTMTemplate {
   id: number;
@@ -85,20 +89,21 @@ export default function UTMPage() {
     }
   };
 
-  const buildPreviewURL = (t: UTMTemplate) => {
+  const buildPreviewURL = (tpl: UTMTemplate) => {
     const params = new URLSearchParams();
-    if (t.utm_source) params.set("utm_source", t.utm_source);
-    if (t.utm_medium) params.set("utm_medium", t.utm_medium);
-    if (t.utm_campaign) params.set("utm_campaign", t.utm_campaign);
-    if (t.utm_term) params.set("utm_term", t.utm_term);
-    if (t.utm_content) params.set("utm_content", t.utm_content);
+    if (tpl.utm_source) params.set("utm_source", tpl.utm_source);
+    if (tpl.utm_medium) params.set("utm_medium", tpl.utm_medium);
+    if (tpl.utm_campaign) params.set("utm_campaign", tpl.utm_campaign);
+    if (tpl.utm_term) params.set("utm_term", tpl.utm_term);
+    if (tpl.utm_content) params.set("utm_content", tpl.utm_content);
     return `?${params.toString()}`;
   };
 
   return (
     <div className="space-y-5">
       <PageHeader
-        title={t("管理 UTM 参数模板，创建链接时快速复用")}
+        title={t("UTM 模板")}
+        description={t("管理 UTM 参数模板，创建链接时快速复用")}
         actions={
           <Button onClick={() => setShowForm(true)}>
             <Plus className="size-4" />
@@ -107,49 +112,40 @@ export default function UTMPage() {
         }
       />
 
-      {/* Create form modal-ish */}
       {showForm && (
-        <div className="rounded-xl border border-line bg-canvas shadow-sm p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold text-strong">{t("新建 UTM 模板")}</h2>
-            <button
-              onClick={resetForm}
-              className="p-1 rounded text-faint hover:text-muted transition"
-            >
-              <X className="size-5" />
-            </button>
+        <Card className="p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-semibold text-foreground">{t("新建 UTM 模板")}</h2>
+            <Button type="button" variant="ghost" size="icon" onClick={resetForm} aria-label={t("取消")}>
+              <X className="size-4" />
+            </Button>
           </div>
 
           <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-body mb-1">
-                {t("模板名称 *")}
-              </label>
-              <input
+            <Field id="utm-name" label={t("模板名称 *")}>
+              <Input
+                id="utm-name"
                 type="text"
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
                 placeholder={t("春季推广活动")}
-                className={inputClass()}
               />
-            </div>
+            </Field>
 
             <div className="grid gap-4 sm:grid-cols-2">
               {UTM_FIELDS.map(({ key, label, placeholder }) => (
-                <div key={key}>
-                  <label className="block text-sm font-medium text-body mb-1">
-                    {label}
-                  </label>
-                  <input
+                <Field key={key} id={key} label={label}>
+                  <Input
+                    id={key}
                     type="text"
                     value={formValues[key] || ""}
                     onChange={(e) =>
                       setFormValues((prev) => ({ ...prev, [key]: e.target.value }))
                     }
                     placeholder={placeholder}
-                    className={inputClass(false, "font-mono")}
+                    className="font-mono"
                   />
-                </div>
+                </Field>
               ))}
             </div>
 
@@ -157,44 +153,27 @@ export default function UTMPage() {
               <Button onClick={handleCreate} disabled={!formName.trim() || creating}>
                 {creating ? t("创建中...") : t("创建模板")}
               </Button>
-              <button
-                onClick={resetForm}
-                className="text-sm text-muted hover:text-body transition"
-              >
+              <Button type="button" variant="ghost" onClick={resetForm}>
                 {t("取消")}
-              </button>
+              </Button>
             </div>
           </div>
-        </div>
+        </Card>
       )}
 
-      {/* One sentence and a reload, as on every list page. */}
       {error ? (
-        <div className="py-16 text-center">
-          <p className="text-sm text-muted">{t("加载失败，请检查网络后重试。")}</p>
-          <button
-            onClick={() => mutate()}
-            className="mt-3 text-sm font-medium text-brand-ink hover:text-brand"
-          >
-            {t("重新加载")}
-          </button>
-        </div>
+        <StatusRegion state="error" onRetry={() => mutate()} />
       ) : isLoading ? (
-        <div className="space-y-2">
+        <div className="space-y-2" aria-busy="true">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div
-              key={i}
-              className="animate-pulse rounded-xl border border-line bg-canvas p-5 space-y-3"
-            >
-              <div className="h-5 w-32 rounded bg-muted-surface" />
-              <div className="h-4 w-64 rounded bg-muted-surface" />
-            </div>
+            <Card key={i} className="space-y-3 p-5">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-4 w-64" />
+            </Card>
           ))}
         </div>
       ) : templates.length === 0 ? (
-        /* Empty state: one line. The 新建模板 button sits in the page header, so the button that stood here
-           was the same action a second time. */
-        <p className="py-16 text-center text-sm text-muted">{t("还没有 UTM 模板")}</p>
+        <StatusRegion state="empty" empty={t("还没有 UTM 模板")} />
       ) : (
         <div className="space-y-2">
           {templates.map((tpl) => {
@@ -207,85 +186,89 @@ export default function UTMPage() {
             ].filter(Boolean).length;
 
             return (
-              <div
-                key={tpl.id}
-                className="rounded-xl border border-line bg-canvas hover:border-line hover:shadow-sm transition"
-              >
+              <Card key={tpl.id} className="overflow-hidden p-0">
                 <div
-                  className="p-4 flex items-center gap-4 cursor-pointer"
+                  className="flex cursor-pointer items-center gap-4 p-4"
                   onClick={() => setExpandedId(expandedId === tpl.id ? null : tpl.id)}
                 >
-                  <div className="flex size-9 items-center justify-center rounded-lg bg-violet-50 shrink-0">
-                    <ArrowRightLeft className="size-4 text-violet-600" />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium text-strong">{tpl.name}</p>
-                      <span className="text-xs text-faint">
+                      <p className="text-sm font-medium text-foreground">{tpl.name}</p>
+                      <span className="text-xs text-muted-foreground">
                         {t("{fieldsFilled} 个参数", { fieldsFilled })}
                       </span>
                     </div>
-                    <p className="text-xs text-faint font-mono truncate mt-0.5">
+                    <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
                       {buildPreviewURL(tpl)}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-1">
-                    {/* Copy URL */}
-                    <button
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("复制参数")}
+                      title={t("复制参数")}
                       onClick={(e) => {
                         e.stopPropagation();
                         navigator.clipboard.writeText(buildPreviewURL(tpl));
                         toast.success(t("已复制参数到剪贴板"));
                       }}
-                      className="p-1.5 rounded-lg text-faint hover:text-muted hover:bg-muted-surface transition"
-                      title={t("复制参数")}
                     >
                       <Copy className="size-3.5" />
-                    </button>
+                    </Button>
 
-                    {/* Delete */}
                     {deletingId === tpl.id ? (
-                      <div className="flex items-center gap-1.5 bg-red-50 px-2 py-1 rounded-lg">
-                        <span className="text-xs text-red-600">{t("删除？")}</span>
-                        <button
+                      <div className="flex items-center gap-1.5 rounded-md bg-destructive-surface px-2 py-1">
+                        <span className="text-xs text-destructive">{t("删除？")}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-7"
+                          aria-label={t("确认删除")}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleDelete(tpl.id);
                           }}
-                          className="p-1 rounded text-red-600 hover:bg-red-100 transition"
                         >
                           <Check className="size-3" />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-7"
+                          aria-label={t("取消")}
                           onClick={(e) => {
                             e.stopPropagation();
                             setDeletingId(null);
                           }}
-                          className="p-1 rounded text-faint hover:bg-raised transition"
                         >
                           <X className="size-3" />
-                        </button>
+                        </Button>
                       </div>
                     ) : (
-                      <button
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t("删除")}
+                        title={t("删除")}
                         onClick={(e) => {
                           e.stopPropagation();
                           setDeletingId(tpl.id);
                         }}
-                        className="p-1.5 rounded-lg text-faint hover:text-red-500 hover:bg-red-50 transition"
-                        title={t("删除")}
                       >
                         <Trash2 className="size-3.5" />
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
 
-                {/* Expanded detail */}
                 {expandedId === tpl.id && (
-                  <div className="border-t border-line px-4 py-3">
+                  <div className="border-t border-border px-4 py-3">
                     <div className="grid gap-2 sm:grid-cols-2">
                       {[
                         { label: t("来源"), value: tpl.utm_source },
@@ -296,12 +279,9 @@ export default function UTMPage() {
                       ]
                         .filter((f) => f.value)
                         .map(({ label, value }) => (
-                          <div
-                            key={label}
-                            className="flex items-center gap-2 text-sm"
-                          >
-                            <span className="text-faint shrink-0">{label}</span>
-                            <code className="text-xs bg-muted-surface px-1.5 py-0.5 rounded text-body font-mono">
+                          <div key={label} className="flex items-center gap-2 text-sm">
+                            <span className="shrink-0 text-muted-foreground">{label}</span>
+                            <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
                               {value}
                             </code>
                           </div>
@@ -309,7 +289,7 @@ export default function UTMPage() {
                     </div>
                   </div>
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>

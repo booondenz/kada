@@ -47,7 +47,7 @@ describe("workbench shell", () => {
       return html.slice(Math.max(0, at - 500), at);
     };
     expect(before("/dashboard/customers")).toContain('aria-current="page"');
-    expect(before("/dashboard/customers")).toContain("bg-brand-soft");
+    expect(before("/dashboard/customers")).toContain("bg-sidebar-accent");
     expect(before("/dashboard/analytics")).not.toContain('aria-current="page"');
     expect(before("/dashboard/events")).not.toContain('aria-current="page"');
   });

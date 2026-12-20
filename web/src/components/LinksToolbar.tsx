@@ -1,5 +1,7 @@
 import { Search, Folder, Tag, Download } from "lucide-react";
-import { buttonClass } from "@/components/ui/Button";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/select";
 import { useT } from "@/lib/i18n";
 
 export interface FilterOption {
@@ -39,76 +41,67 @@ export function LinksToolbar({
 }: LinksToolbarProps) {
   const t = useT();
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-2 flex-1">
-        {/* Search */}
-        <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-faint" />
-          <input
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <div className="relative min-w-[12rem] flex-1">
+          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
             type="text"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t("搜索链接...")}
-            className="w-full rounded-lg border border-line bg-canvas py-2 pl-9 pr-4 text-sm placeholder:text-faint focus:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 transition"
+            className="pl-9"
           />
         </div>
 
-        {/* Folder filter */}
         <div className="relative">
-          <select
+          <NativeSelect
             value={selectedFolderId}
             onChange={(e) => onFolderChange(Number(e.target.value))}
-            className="appearance-none rounded-lg border border-line bg-canvas py-2 pl-8 pr-8 text-sm text-muted focus:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 transition cursor-pointer"
+            className="w-auto min-w-36 pl-8"
           >
             <option value={0}>{t("全部文件夹")}</option>
             {folders.map((f) => (
-              <option key={f.id} value={f.id}>{f.name}</option>
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
             ))}
-          </select>
-          <Folder className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-faint pointer-events-none" />
+          </NativeSelect>
+          <Folder className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
         </div>
 
-        {/* Workspace filter removed with the feature: folders were already the grouping, and the second
-            dropdown beside them behaved identically. */}
-
-        {/* Tag filter */}
         <div className="relative">
-          <select
+          <NativeSelect
             value={selectedTagId}
             onChange={(e) => onTagChange(Number(e.target.value))}
-            className="appearance-none rounded-lg border border-line bg-canvas py-2 pl-8 pr-8 text-sm text-muted focus:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 transition cursor-pointer"
+            className="w-auto min-w-32 pl-8"
           >
             <option value={0}>{t("全部标签")}</option>
             {tags.map((tag) => (
-              <option key={tag.id} value={tag.id}>{tag.name}</option>
+              <option key={tag.id} value={tag.id}>
+                {tag.name}
+              </option>
             ))}
-          </select>
-            <Tag className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-faint pointer-events-none" />
+          </NativeSelect>
+          <Tag className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        <select
-          value={sort}
-          onChange={(e) => onSortChange(e.target.value)}
-          className="rounded-lg border border-line bg-canvas py-2 pl-3 pr-7 text-sm text-muted focus:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 transition cursor-pointer appearance-none"
-        >
+      <div className="flex flex-wrap items-center gap-2">
+        <NativeSelect value={sort} onChange={(e) => onSortChange(e.target.value)} className="w-auto">
           <option value="created_desc">{t("最新创建")}</option>
           <option value="created_asc">{t("最早创建")}</option>
           <option value="clicks_desc">{t("点击最多")}</option>
           <option value="clicks_asc">{t("点击最少")}</option>
-        </select>
-        <span className="text-sm text-faint">{totalCount} {t("条链接")}</span>
+        </NativeSelect>
+        <span className="text-sm text-muted-foreground">
+          {totalCount} {t("条链接")}
+        </span>
         {onExport && (
-          <button
-            type="button"
-            onClick={onExport}
-            aria-label={t("导出 CSV")}
-            className={buttonClass({ variant: "secondary", size: "sm" })}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={onExport} aria-label={t("导出 CSV")}>
             <Download className="size-4" />
             {t("导出 CSV")}
-          </button>
+          </Button>
         )}
       </div>
     </div>

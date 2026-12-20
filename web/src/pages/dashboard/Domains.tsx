@@ -1,8 +1,14 @@
 import { useState } from "react";
-import { Plus, Trash2, Check, X, ShieldCheck, ShieldAlert, Info } from "lucide-react";
+import { Plus, Trash2, Check, X, Info } from "lucide-react";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { buttonClass } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatusRegion } from "@/components/StatusRegion";
 import { domainsAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
@@ -78,46 +84,42 @@ export default function DomainsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-strong">{t("管理你的自定义域名")}</h1>
-        </div>
-        <button
-          onClick={() => setShowGuide(!showGuide)}
-          className="inline-flex items-center gap-1.5 text-sm text-brand-ink hover:text-brand transition"
-        >
-          <Info className="size-4" />
-          {t("如何配置？")}
-        </button>
-      </div>
+      <PageHeader
+        title={t("域名")}
+        description={t("管理你的自定义域名")}
+        actions={
+          <Button type="button" variant="ghost" size="sm" onClick={() => setShowGuide(!showGuide)}>
+            <Info className="size-4" />
+            {t("如何配置？")}
+          </Button>
+        }
+      />
 
-      {/* DNS Setup Guide */}
       {showGuide && (
-        <div className="rounded-xl border border-line bg-brand-soft/50 p-5">
-          <h3 className="font-semibold text-indigo-900 text-sm mb-3">{t("配置自定义域名")}</h3>
-          <ol className="space-y-2 text-sm text-indigo-800">
+        <Card className="bg-muted p-5 shadow-none">
+          <h3 className="mb-3 text-sm font-semibold text-foreground">{t("配置自定义域名")}</h3>
+          <ol className="space-y-2 text-sm text-muted-foreground">
             <li className="flex gap-2">
-              <span className="font-medium shrink-0">1.</span>
+              <span className="shrink-0 font-medium text-foreground">1.</span>
               <span>{t("CNAME 应指向主机名；指向 IP 请使用 A 记录（当前服务器 IP 为 47.122.124.48）。")}</span>
             </li>
             <li className="flex gap-2">
-              <span className="font-medium shrink-0">2.</span>
-              <span>{t("在下方添加你的域名（例如 ")}<code className="bg-brand-soft px-1 rounded text-xs font-mono">s.example.com</code>{t("）")}</span>
+              <span className="shrink-0 font-medium text-foreground">2.</span>
+              <span>{t("在下方添加你的域名（例如 ")}<code className="rounded-md bg-background px-1 font-mono text-xs">s.example.com</code>{t("）")}</span>
             </li>
             <li className="flex gap-2">
-              <span className="font-medium shrink-0">3.</span>
+              <span className="shrink-0 font-medium text-foreground">3.</span>
               <span>{t("DNS 生效后点击「验证」确认域名所有权")}</span>
             </li>
             <li className="flex gap-2">
-              <span className="font-medium shrink-0">4.</span>
+              <span className="shrink-0 font-medium text-foreground">4.</span>
               <span>{t("创建链接时即可选择已验证的域名")}</span>
             </li>
           </ol>
-        </div>
+        </Card>
       )}
 
-      {/* Add domain */}
-      <div className="rounded-xl border border-line bg-canvas shadow-sm p-4">
+      <Card className="p-4">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -125,124 +127,87 @@ export default function DomainsPage() {
           }}
           className="flex items-center gap-3"
         >
-          <input
+          <Input
             type="text"
             value={newDomain}
             onChange={(e) => setNewDomain(e.target.value)}
             placeholder="s.example.com"
-            className="flex-1 border-none bg-transparent text-sm text-strong placeholder:text-faint focus:outline-none font-mono"
+            className="font-mono"
           />
-          <button
-            type="submit"
-            disabled={!newDomain.trim() || creating}
-            className={buttonClass({ size: "sm", className: "shrink-0" })}
-          >
+          <Button type="submit" size="sm" disabled={!newDomain.trim() || creating} className="shrink-0">
             <Plus className="size-3.5" />
             {t("添加")}
-          </button>
+          </Button>
         </form>
-      </div>
+      </Card>
 
-      {/* One sentence and a reload, as on every list page: the domains list failed to arrive, which is
-          not a page of its own. */}
       {error ? (
-        <div className="py-16 text-center">
-          <p className="text-sm text-muted">{t("加载失败，请检查网络后重试。")}</p>
-          <button
-            onClick={() => mutate()}
-            className="mt-3 text-sm font-medium text-brand-ink hover:text-brand"
-          >
-            {t("重新加载")}
-          </button>
-        </div>
+        <StatusRegion state="error" onRetry={() => mutate()} />
       ) : isLoading ? (
-        <div className="space-y-1.5">
+        <div className="space-y-2" aria-busy="true">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div
-              key={i}
-              className="animate-pulse rounded-xl border border-line bg-canvas p-4 flex items-center gap-4"
-            >
-              <div className="size-9 rounded-lg bg-muted-surface" />
+            <Card key={i} className="flex items-center gap-4 p-4">
               <div className="flex-1 space-y-2">
-                <div className="h-4 w-40 rounded bg-muted-surface" />
-                <div className="h-3 w-24 rounded bg-gray-50" />
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-3 w-24" />
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       ) : domains.length === 0 ? (
-        /* Empty state: one line, above the input that adds the first one. */
-        <p className="py-16 text-center text-sm text-muted">{t("还没有自定义域名")}</p>
+        <StatusRegion state="empty" empty={t("还没有自定义域名")} />
       ) : (
-        <div className="space-y-1.5">
+        <Card className="divide-y divide-border overflow-hidden p-0">
           {domains.map((d) => (
-            <div
-              key={d.id}
-              className="group rounded-xl border border-line bg-canvas p-4 flex items-center gap-4 hover:border-line hover:shadow-sm transition"
-            >
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-mono font-medium text-strong truncate">
-                    {d.name}
-                  </p>
+            <div key={d.id} className="flex items-center gap-4 p-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate font-mono text-sm font-medium text-foreground">{d.name}</p>
                   {d.verified ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
-                      <ShieldCheck className="size-3" />
-                      {t("已验证")}
-                    </span>
+                    <Badge variant="success">{t("已验证")}</Badge>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
-                      <ShieldAlert className="size-3" />
-                      {t("待验证")}
-                    </span>
+                    <Badge variant="warning">{t("待验证")}</Badge>
                   )}
                 </div>
-                <p className="text-xs text-faint mt-0.5">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   {d.verified
                     ? `${t("验证于 ")}${new Date(d.verified_at!).toLocaleDateString(localeTag)}`
                     : t("请将域名 CNAME 解析到服务器并点击验证")}
                 </p>
               </div>
 
-              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+              <div className="flex items-center gap-1">
                 {!d.verified && (
-                  <button
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => handleVerify(d.id)}
                     disabled={verifyingId === d.id}
-                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 transition"
                   >
                     {verifyingId === d.id ? t("验证中...") : t("验证")}
-                  </button>
+                  </Button>
                 )}
 
                 {deletingId === d.id ? (
-                  <div className="flex items-center gap-1.5 bg-red-50 px-2 py-1 rounded-lg">
-                    <span className="text-xs text-red-600">{t("删除？")}</span>
-                    <button
-                      onClick={() => handleDelete(d.id)}
-                      className="p-1 rounded text-red-600 hover:bg-red-100 transition"
-                    >
+                  <div className="flex items-center gap-1.5 rounded-md bg-destructive-surface px-2 py-1">
+                    <span className="text-xs text-destructive">{t("删除？")}</span>
+                    <Button type="button" variant="ghost" size="icon" className="size-7" onClick={() => handleDelete(d.id)} aria-label={t("确认删除")}>
                       <Check className="size-3" />
-                    </button>
-                    <button
-                      onClick={() => setDeletingId(null)}
-                      className="p-1 rounded text-faint hover:bg-raised transition"
-                    >
+                    </Button>
+                    <Button type="button" variant="ghost" size="icon" className="size-7" onClick={() => setDeletingId(null)} aria-label={t("取消")}>
                       <X className="size-3" />
-                    </button>
+                    </Button>
                   </div>
                 ) : (
-                  <button
-                    onClick={() => setDeletingId(d.id)}
-                    className="p-1.5 rounded-lg text-faint hover:text-red-500 hover:bg-red-50 transition"
-                  >
+                  <Button type="button" variant="ghost" size="icon" onClick={() => setDeletingId(d.id)} aria-label={t("删除")}>
                     <Trash2 className="size-3.5" />
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
           ))}
-        </div>
+        </Card>
       )}
     </div>
   );

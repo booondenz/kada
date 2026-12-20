@@ -4,9 +4,13 @@ import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
 import { tokensAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
-import { Button } from "@/components/ui/Button";
-import { inputClass } from "@/components/ui/Field";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { ScrollTable } from "@/components/ui/scroll-table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatusRegion } from "@/components/StatusRegion";
 import { useT } from "@/lib/i18n";
 
@@ -485,47 +489,47 @@ function dash(value: string) {
 function FieldTable({ rows, label }: { rows: ApiField[]; label: string }) {
   const t = useT();
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[56rem] text-sm" aria-labelledby={label}>
-        <thead>
-          <tr className="border-b border-line bg-subtle">
-            <th className="w-10 px-4 py-3 text-left text-xs font-medium text-danger" aria-label={t("必填")}>
+    <ScrollTable>
+      <Table className="min-w-[56rem]" aria-labelledby={label}>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-10 text-destructive" aria-label={t("必填")}>
               *
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-muted">{t("参数名")}</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-muted">{t("字段类型")}</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-muted">{t("格式")}</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-muted">{t("说明")}</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-muted">{t("示例")}</th>
-          </tr>
-        </thead>
-        <tbody>
+            </TableHead>
+            <TableHead>{t("参数名")}</TableHead>
+            <TableHead>{t("字段类型")}</TableHead>
+            <TableHead>{t("格式")}</TableHead>
+            <TableHead>{t("说明")}</TableHead>
+            <TableHead>{t("示例")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((row) => (
-            <tr key={row.name} data-field={row.name} className="border-b border-line last:border-0">
-              <td className="px-4 py-3 font-semibold text-danger">{row.required ? "*" : ""}</td>
-              <td className="px-4 py-3">
-                <code className="font-mono text-xs text-body">{row.name}</code>
-              </td>
-              <td className="whitespace-nowrap px-4 py-3 text-body">{row.type}</td>
-              <td className="px-4 py-3 text-xs text-muted">{row.format ? t(row.format) : "—"}</td>
-              <td className="px-4 py-3 text-body">{t(row.description)}</td>
-              <td className="px-4 py-3 font-mono text-xs text-muted">{dash(row.example)}</td>
-            </tr>
+            <TableRow key={row.name} data-field={row.name}>
+              <TableCell className="font-semibold text-destructive">{row.required ? "*" : ""}</TableCell>
+              <TableCell>
+                <code className="font-mono text-xs text-foreground">{row.name}</code>
+              </TableCell>
+              <TableCell className="whitespace-nowrap">{row.type}</TableCell>
+              <TableCell className="text-xs text-muted-foreground">{row.format ? t(row.format) : "—"}</TableCell>
+              <TableCell>{t(row.description)}</TableCell>
+              <TableCell className="font-mono text-xs text-muted-foreground">{dash(row.example)}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </ScrollTable>
   );
 }
 
 function DocCard({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section data-section={id} className="overflow-hidden rounded-xl border border-line bg-canvas" aria-labelledby={id}>
-      <h2 id={id} className="border-b border-line px-5 py-3 text-sm font-semibold text-strong">
+    <Card data-section={id} className="overflow-hidden p-0" aria-labelledby={id}>
+      <h2 id={id} className="border-b border-border px-5 py-3 text-sm font-semibold text-foreground">
         {title}
       </h2>
       {children}
-    </section>
+    </Card>
   );
 }
 
@@ -576,20 +580,17 @@ export default function ApiPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={t("短链接口")}
+        title={t("API")}
         description={t("从你自己的程序创建短链。每个请求在 Authorization 头里带上 Bearer 令牌，令牌在下面创建。")}
       />
 
       <div>
-        <h2 className="text-sm font-semibold text-strong">{t("创建短链")}</h2>
+        <h2 className="text-sm font-semibold text-foreground">{t("创建短链")}</h2>
         <p className="mt-2 flex flex-wrap items-center gap-2">
-          <span
-            data-method={SHORTEN_METHOD}
-            className="rounded-md bg-brand-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-ink"
-          >
+          <Badge data-method={SHORTEN_METHOD} variant="secondary" className="font-mono">
             {SHORTEN_METHOD}
-          </span>
-          <code data-path={SHORTEN_PATH} className="font-mono text-sm text-body">
+          </Badge>
+          <code data-path={SHORTEN_PATH} className="font-mono text-sm text-foreground">
             {BASE}
             {SHORTEN_PATH}
           </code>
@@ -609,48 +610,42 @@ export default function ApiPage() {
       </DocCard>
 
       <DocCard id="api-status" title={t("状态码")}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm" aria-labelledby="api-status">
-            <thead>
-              <tr className="border-b border-line bg-subtle">
-                <th className="w-28 px-4 py-3 text-left text-xs font-medium text-muted">{t("状态码")}</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-muted">{t("说明")}</th>
-              </tr>
-            </thead>
-            <tbody>
+        <ScrollTable>
+          <Table aria-labelledby="api-status">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-28">{t("状态码")}</TableHead>
+                <TableHead>{t("说明")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {STATUS_CODES.map((status) => (
-                <tr key={status.code} data-status={status.code} className="border-b border-line last:border-0">
-                  <td className="px-4 py-3">
-                    <span
-                      className={
-                        status.code === 201
-                          ? "inline-flex rounded-md bg-brand-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-ink"
-                          : "font-mono text-xs font-semibold text-danger"
-                      }
-                    >
+                <TableRow key={status.code} data-status={status.code}>
+                  <TableCell>
+                    <Badge variant={status.code === 201 ? "success" : "destructive"} className="font-mono">
                       {status.code}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-body">{t(status.description)}</td>
-                </tr>
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{t(status.description)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </ScrollTable>
       </DocCard>
 
-      <section className="space-y-3 rounded-xl border border-line bg-canvas p-5">
+      <Card className="space-y-3 p-5">
         <div>
-          <h2 className="text-sm font-semibold text-strong">{t("API 令牌")}</h2>
-          <p className="mt-0.5 text-xs text-muted">{t("令牌只显示一次，创建后请立刻复制。")}</p>
+          <h2 className="text-sm font-semibold text-foreground">{t("API 令牌")}</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t("令牌只显示一次，创建后请立刻复制。")}</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <input
+          <Input
             value={newTokenName}
             onChange={(e) => setNewTokenName(e.target.value)}
             placeholder={t("令牌名称")}
-            className={`${inputClass()} min-w-0 flex-1`}
+            className="min-w-0 flex-1"
           />
           <Button onClick={createToken} disabled={creating || !newTokenName.trim()}>
             <Plus className="size-3.5" />
@@ -659,13 +654,13 @@ export default function ApiPage() {
         </div>
 
         {created && (
-          <div className="space-y-1 rounded-lg border border-line bg-subtle p-3">
-            <p className="text-xs text-muted">{t("新令牌（只显示这一次）")}</p>
+          <div className="space-y-1 rounded-md border border-border bg-muted p-3">
+            <p className="text-xs text-muted-foreground">{t("新令牌（只显示这一次）")}</p>
             <div className="flex items-center gap-2">
-              <code className="min-w-0 flex-1 truncate font-mono text-xs text-strong">{created}</code>
-              <button onClick={() => copy(created)} className="text-xs text-brand-ink hover:underline">
+              <code className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">{created}</code>
+              <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => copy(created)}>
                 {t("复制")}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -675,29 +670,32 @@ export default function ApiPage() {
         ) : !tokenData ? (
           <StatusRegion state="loading" />
         ) : tokens.length === 0 ? (
-          <p data-state="empty" className="text-sm text-muted">{t("还没有令牌。")}</p>
+          <p data-state="empty" className="text-sm text-muted-foreground">{t("还没有令牌。")}</p>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-border">
             {tokens.map((tok: { id: number; name: string; last_used: string | null; created_at: string }) => (
               <li key={tok.id} className="flex items-center gap-3 py-2 text-sm">
-                <span className="min-w-0 flex-1 truncate text-body">{tok.name}</span>
-                <span className="shrink-0 text-xs text-faint">
+                <span className="min-w-0 flex-1 truncate text-foreground">{tok.name}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {tok.last_used
                     ? t(" · 最近使用 ${date}").replace("${date}", tok.last_used.slice(0, 10))
                     : t(" · 从未使用")}
                 </span>
-                <button
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
                   onClick={() => deleteToken(tok.id)}
-                  className="shrink-0 text-faint transition-colors hover:text-danger"
+                  aria-label={t("删除")}
                   title={t("删除")}
                 >
                   <Trash2 className="size-3.5" />
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

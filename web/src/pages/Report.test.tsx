@@ -23,6 +23,6 @@ describe("report page", () => {
     expect(html).toContain(PUBLIC_SECURITY_NUMBER);
     expect(html).toContain('aria-label="切换到深色模式"');
     expect(html).toContain('aria-label="Language"');
-    expect(html).toContain("bg-brand");
+    expect(html).toContain("bg-primary");
   });
 });

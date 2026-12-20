@@ -7,14 +7,13 @@ import { buildCreateLinkBody } from "@/lib/createLink";
 import { localeTag } from "@/lib/localeFormat";
 import { formatRetryAfter } from "@/lib/retryAfter";
 import { useI18n, useT } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 
-/** The host a link uses when the owner has not picked one of their own. */
 const DEFAULT_DOMAIN = "kada.click";
-
-const controlClass =
-  "h-9 w-full rounded-md border border-line bg-canvas px-3 text-sm text-body outline-none transition " +
-  "placeholder:text-muted focus:border-brand disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted";
 
 export interface CreatedLink {
   id: number;
@@ -23,15 +22,6 @@ export interface CreatedLink {
   original_url: string;
 }
 
-/**
- * The centered shortener: a URL, a control that opens the options, and a shorten button.
- *
- * The rows are the create fields the API already stores. A custom code (and, when the account has one,
- * a domain), a password, an expiry, a note kept on the link as its description, and a file upload that
- * creates a file link the same way. The upload lives in this panel, not as a second control under the
- * form. There is no public/private analytics flag and no start date on a link, so those rows are not
- * drawn. A created short URL is not drawn under the form either; the list below is where it shows up.
- */
 export function ShortenForm({
   token,
   initialUrl = "",
@@ -124,11 +114,11 @@ export function ShortenForm({
   };
 
   return (
-    <div className="w-full">
-      <p className="mb-8 text-center text-5xl font-semibold tracking-tight text-strong sm:text-6xl">kada</p>
+    <div className="mx-auto w-full max-w-xl">
+      <p className="mb-6 text-center text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">kada</p>
 
       <form id="shorten" onSubmit={submit}>
-        <div className="rounded-xl border border-line bg-canvas shadow-sm">
+        <Card className="overflow-hidden p-0 shadow-sm">
           <div className="flex items-center gap-2 px-3 py-2">
             <label htmlFor="shorten-url" className="sr-only">
               {t("输入要缩短的URL")}
@@ -144,28 +134,23 @@ export function ShortenForm({
                 setUploadName("");
               }}
               placeholder={t("输入要缩短的URL")}
-              className="h-11 min-w-0 flex-1 bg-transparent px-2 text-[15px] text-strong outline-none placeholder:text-muted"
+              className="h-11 min-w-0 flex-1 bg-transparent px-2 text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
             />
-            <button
+            <Button
               type="button"
+              variant={optionsOpen ? "secondary" : "outline"}
+              size="icon"
               aria-expanded={optionsOpen}
               aria-controls="link-options"
               aria-label={t("链接选项")}
               onClick={() => setOptionsOpen((open) => !open)}
-              className={cn(
-                "inline-flex size-11 shrink-0 items-center justify-center rounded-md border bg-canvas text-body transition-colors",
-                optionsOpen ? "border-sky-500 text-sky-600" : "border-line-strong hover:bg-muted-surface",
-              )}
+              className="size-11"
             >
               <SlidersHorizontal className="size-4" />
-            </button>
-            <button
-              type="submit"
-              disabled={submitting || (!url && !uploadId)}
-              className="inline-flex h-11 shrink-0 items-center justify-center rounded-md bg-strong px-5 text-sm font-medium text-canvas transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" disabled={submitting || (!url && !uploadId)} className="h-11 px-5">
               {submitting ? t("缩短中...") : t("缩短")}
-            </button>
+            </Button>
           </div>
 
           {optionsOpen ? (
@@ -178,13 +163,13 @@ export function ShortenForm({
                 onEnabled={setCustomOn}
               >
                 {customOn ? (
-                  <div className="flex h-9 overflow-hidden rounded-md border border-line bg-canvas focus-within:border-brand">
+                  <div className="flex h-9 overflow-hidden rounded-md border border-input bg-background focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
                     {verifiedDomains.length > 0 ? (
-                      <select
+                      <NativeSelect
                         aria-label={t("域名")}
                         value={domain}
                         onChange={(event) => setDomain(event.target.value)}
-                        className="max-w-28 shrink-0 border-r border-line bg-subtle px-2 text-xs text-muted outline-none"
+                        className="h-9 max-w-28 shrink-0 rounded-none border-0 border-r border-input bg-muted px-2 text-xs"
                       >
                         <option value="">{DEFAULT_DOMAIN}</option>
                         {verifiedDomains.map((item: { id: number; name: string }) => (
@@ -192,9 +177,9 @@ export function ShortenForm({
                             {item.name}
                           </option>
                         ))}
-                      </select>
+                      </NativeSelect>
                     ) : (
-                      <span className="flex shrink-0 items-center border-r border-line bg-subtle px-2 text-xs text-muted">
+                      <span className="flex shrink-0 items-center border-r border-input bg-muted px-2 text-xs text-muted-foreground">
                         {`https://${activeDomain}/r/`}
                       </span>
                     )}
@@ -204,11 +189,11 @@ export function ShortenForm({
                       onChange={(event) => setShortCode(event.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))}
                       placeholder={t("短码")}
                       maxLength={20}
-                      className="min-w-0 flex-1 bg-transparent px-2 text-sm text-strong outline-none"
+                      className="min-w-0 flex-1 bg-transparent px-2 text-sm text-foreground outline-none"
                     />
                   </div>
                 ) : (
-                  <input disabled value="" placeholder={`https://${DEFAULT_DOMAIN}/`} className={controlClass} />
+                  <Input disabled value="" placeholder={`https://${DEFAULT_DOMAIN}/`} />
                 )}
               </OptionRow>
 
@@ -219,13 +204,12 @@ export function ShortenForm({
                 enabled={passwordOn}
                 onEnabled={setPasswordOn}
               >
-                <input
+                <Input
                   type="text"
                   value={passwordOn ? password : ""}
                   disabled={!passwordOn}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder={passwordOn ? t("留空则不加密") : ""}
-                  className={controlClass}
                 />
               </OptionRow>
 
@@ -237,15 +221,14 @@ export function ShortenForm({
                 onEnabled={setExpiresOn}
               >
                 {expiresOn ? (
-                  <input
+                  <Input
                     type="datetime-local"
                     lang={localeTag(locale)}
                     value={expiresAt}
                     onChange={(event) => setExpiresAt(event.target.value)}
-                    className={controlClass}
                   />
                 ) : (
-                  <input disabled value="" placeholder={t("无有效期")} className={controlClass} />
+                  <Input disabled value="" placeholder={t("无有效期")} />
                 )}
               </OptionRow>
 
@@ -256,20 +239,16 @@ export function ShortenForm({
                 enabled={noteOn}
                 onEnabled={setNoteOn}
               >
-                <input
+                <Input
                   type="text"
                   value={noteOn ? note : ""}
                   disabled={!noteOn}
                   onChange={(event) => setNote(event.target.value)}
-                  className={controlClass}
                 />
               </OptionRow>
 
-              <div
-                data-option="upload"
-                className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3"
-              >
-                <label className="cursor-pointer text-sm font-medium text-body hover:text-strong">
+              <div data-option="upload" className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
+                <label className="cursor-pointer text-sm font-medium text-foreground hover:underline">
                   {uploading ? t("上传中...") : t("上传文件")}
                   <input
                     type="file"
@@ -282,13 +261,13 @@ export function ShortenForm({
                     }}
                   />
                 </label>
-                {uploadName ? <span className="truncate text-xs text-faint">{uploadName}</span> : null}
+                {uploadName ? <span className="truncate text-xs text-muted-foreground">{uploadName}</span> : null}
               </div>
             </div>
           ) : null}
-        </div>
+        </Card>
         {error ? (
-          <p role="alert" className="mt-3 text-sm text-danger">
+          <p role="alert" className="mt-3 text-sm text-destructive">
             {error}
           </p>
         ) : null}
@@ -314,33 +293,16 @@ function OptionRow({
 }) {
   const labelId = `opt-${option}`;
   return (
-    <div data-option={option} className="flex flex-col gap-2 border-t border-line px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
-      <div className="flex w-full shrink-0 items-center gap-1 text-sm text-body sm:w-36">
+    <div data-option={option} className="flex flex-col gap-2 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex w-full shrink-0 items-center gap-1 text-sm text-foreground sm:w-36">
         <span id={labelId}>{label}</span>
-        <span title={hint} className="inline-flex text-faint">
+        <span title={hint} className="inline-flex text-muted-foreground">
           <Info className="size-3.5" aria-hidden />
           <span className="sr-only">{hint}</span>
         </span>
       </div>
       <div className="flex min-w-0 flex-1 items-center gap-3 sm:justify-end">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
-          aria-labelledby={labelId}
-          onClick={() => onEnabled(!enabled)}
-          className={cn(
-            "relative h-6 w-11 shrink-0 rounded-full transition-colors",
-            enabled ? "bg-green-500" : "bg-zinc-300 dark:bg-zinc-600",
-          )}
-        >
-          <span
-            className={cn(
-              "absolute top-0.5 size-5 rounded-full bg-white shadow-sm transition-all",
-              enabled ? "left-5" : "left-0.5",
-            )}
-          />
-        </button>
+        <Switch checked={enabled} onCheckedChange={onEnabled} aria-labelledby={labelId} />
         <div className="min-w-0 flex-1 sm:max-w-xs">{children}</div>
       </div>
     </div>

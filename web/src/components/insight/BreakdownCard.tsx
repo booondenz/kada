@@ -1,3 +1,5 @@
+import { Card } from "@/components/ui/card";
+
 export type BreakdownRow = { key?: string; label: string; count: number };
 
 function percentText(count: number, total: number): string {
@@ -5,7 +7,6 @@ function percentText(count: number, total: number): string {
   return ((count / total) * 100).toFixed(1);
 }
 
-/** Horizontal share bars. The width is the row's share of `rows`, and nothing else. */
 export function BreakdownBars({ rows }: { rows: BreakdownRow[] }) {
   const total = rows.reduce((sum, row) => sum + row.count, 0);
   return (
@@ -15,11 +16,11 @@ export function BreakdownBars({ rows }: { rows: BreakdownRow[] }) {
         return (
           <li key={row.key ?? row.label}>
             <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-              <span className="min-w-0 truncate text-body">{row.label}</span>
-              <span className="shrink-0 tabular-nums text-muted">{percentText(row.count, total)}%</span>
+              <span className="min-w-0 truncate text-foreground">{row.label}</span>
+              <span className="shrink-0 tabular-nums text-muted-foreground">{percentText(row.count, total)}%</span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-muted-surface">
-              <div className="h-full rounded-full bg-sky-500" style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-chart-1" style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
             </div>
           </li>
         );
@@ -31,10 +32,10 @@ export function BreakdownBars({ rows }: { rows: BreakdownRow[] }) {
 export function BreakdownCard({ title, rows, empty }: { title: string; rows: BreakdownRow[]; empty: string }) {
   const total = rows.reduce((sum, row) => sum + row.count, 0);
   return (
-    <section className="rounded-xl border border-line bg-canvas p-5">
-      <h2 className="text-sm font-medium text-body">{title}</h2>
+    <Card className="p-5">
+      <h2 className="text-sm font-medium text-foreground">{title}</h2>
       {rows.length === 0 || total <= 0 ? (
-        <p data-state="empty" className="py-10 text-center text-sm text-muted">
+        <p data-state="empty" className="py-10 text-center text-sm text-muted-foreground">
           {empty}
         </p>
       ) : (
@@ -42,6 +43,6 @@ export function BreakdownCard({ title, rows, empty }: { title: string; rows: Bre
           <BreakdownBars rows={rows} />
         </div>
       )}
-    </section>
+    </Card>
   );
 }

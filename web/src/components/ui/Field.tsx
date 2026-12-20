@@ -1,16 +1,7 @@
 import type { ReactNode } from "react";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-/**
- * A labelled form control: label, the control, and one line under it.
- *
- * The line under it is either an error or a hint, never both - an error replaces the hint because the
- * thing the hint was preparing the user for has just happened, and two lines of small type under one
- * input is how a form starts to look like a form to be debugged.
- *
- * This replaces the dark-only `auth/FormField`: the field is themed now, so the sign-in page can be the
- * same page as the rest of the app instead of a black poster with white inputs on it.
- */
 export function Field({
   id,
   label,
@@ -25,37 +16,28 @@ export function Field({
   children?: ReactNode;
 }) {
   return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-body">
-        {label}
-      </label>
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
       {children}
       {error ? (
-        <p className="mt-1.5 text-xs text-danger">{error}</p>
+        <p className="text-xs text-destructive">{error}</p>
       ) : hint ? (
-        <p className="mt-1.5 text-xs text-muted">{hint}</p>
+        <p className="text-xs text-muted-foreground">{hint}</p>
       ) : null}
     </div>
   );
 }
 
 const INPUT_BASE =
-  "h-9 w-full rounded-md border bg-canvas px-3 text-sm text-strong placeholder:text-faint " +
-  "transition focus:outline-none focus:ring-2";
+  "h-9 w-full rounded-md border bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground " +
+  "outline-none transition-[color,box-shadow] focus-visible:ring-[3px]";
 
-/**
- * The input's border and focus ring, with the error state as an argument rather than a second set of
- * strings per call site.
- *
- * `bg-canvas` rather than a white wash: the field sits on the card, so it has to be the page surface, and
- * on a near-black page a translucent white is what turns a form into a glass panel.
- */
 export function inputClass(invalid = false, className?: string): string {
   return cn(
     INPUT_BASE,
     invalid
-      ? "border-danger focus:border-danger focus:ring-danger/20"
-      : "border-line-strong focus:border-brand focus:ring-brand/20",
+      ? "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20"
+      : "border-input focus-visible:border-ring focus-visible:ring-ring/50",
     className,
   );
 }

@@ -1,26 +1,7 @@
 import { useT } from "@/lib/i18n";
 
-/**
- * The project's own remote, as `git remote -v` prints it. Written down once here so the bar cannot end up
- * pointing at a fork or a mirror that has moved on.
- */
 const REPO_URL = "https://github.com/booondenz/kada";
 
-/**
- * The top bar's way out to the source, on every page.
- *
- * A new tab, not a navigation: the app is what the visitor came for, and a same-tab jump to GitHub is the
- * one link on the page with no way back to the dashboard. The accessible name is the brand itself, the same
- * word in both locales, so its dictionary entry is an identity pair rather than a translation - it is there
- * to keep every visible label in one list, not because there is anything to translate.
- *
- * The mark is drawn here rather than imported. lucide-react is the set every other control is built from,
- * but its 1.x releases dropped the brand marks - the installed 1.24.0 ships no `github` icon at all - and
- * the alternatives were worse: a solid Octocat sits visibly heavier than a 16px stroked glyph beside the
- * theme toggle and the capsule, and a second icon package for one symbol is not worth a dependency. What
- * is vendored is the outline lucide used to ship, so the stroke weight and the round caps are the ones the
- * rest of the bar is drawn with.
- */
 export function GitHubLink() {
   const t = useT();
   const label = t("GitHub");
@@ -32,17 +13,13 @@ export function GitHubLink() {
       rel="noreferrer"
       aria-label={label}
       title={label}
-      className="rounded-lg p-2 text-muted transition-colors hover:bg-muted-surface hover:text-strong"
+      className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
     >
       <GitHubMark />
     </a>
   );
 }
 
-/**
- * The mark at the same 16px (`size-4`) as the theme toggle's icons, on the same 24-unit box and 2px
- * round-capped stroke lucide draws with. Decorative - the link carries the accessible name.
- */
 function GitHubMark() {
   return (
     <svg

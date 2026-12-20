@@ -274,7 +274,7 @@ describe("report list states", () => {
     expect(selectionFromReport(blockedReport).prefill).toBe(false);
 
     const html = screen({ selectedId: 12, code: "AbC", reason: "因访客举报（诈骗）而停用", evidence: "举报 #12" });
-    expect(html).toContain("bg-brand-soft");
+    expect(html).toContain("bg-sidebar-accent");
     expect(html).toContain('data-selected="true"');
     expect(html).toContain("因访客举报（诈骗）而停用");
     expect(html).toContain("举报 #12");
@@ -354,8 +354,8 @@ describe("confirmation", () => {
 
     const unblock = html.match(/<button[^>]*data-action="unblock"[^>]*>/)?.[0] ?? "";
     const block = html.match(/<button[^>]*data-action="block"[^>]*>/)?.[0] ?? "";
-    expect(unblock).toContain("bg-brand");
-    expect(block).not.toContain("bg-brand");
+    expect(unblock).toContain("bg-primary");
+    expect(block).not.toContain("bg-primary");
   });
 
   it("uses different sentences for a missing link and a conflict", () => {

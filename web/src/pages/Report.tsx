@@ -5,21 +5,17 @@ import { toast } from "sonner";
 import { IcpNotice } from "@/components/IcpNotice";
 import { PublicSecurityNotice } from "@/components/PublicSecurityNotice";
 import { TopBarControls } from "@/components/TopBarControls";
-import { buttonClass } from "@/components/ui/Button";
-import { inputClass } from "@/components/ui/Field";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { reportsAPI } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 
-/** The values `POST /api/reports` accepts. They are the same strings blocked_hosts.category uses. */
 const REASONS = ["porn", "gambling", "drugs", "fraud", "phishing", "malware", "other"] as const;
 
-/**
- * The public complaint form.
- *
- * It is reachable by anyone, including a visitor who has never used the product: the person who needs it
- * was sent somewhere illegal by a short link and has no account here. The short code is prefilled from the
- * stopped page that sent them, so reporting one is two taps and a sentence.
- */
 export default function ReportPage() {
   const t = useT();
   const [searchParams] = useSearchParams();
@@ -78,52 +74,45 @@ export default function ReportPage() {
   };
 
   return (
-    <div className="min-h-screen bg-subtle px-4 py-10">
+    <div className="min-h-screen bg-background px-4 py-10">
       <TopBarControls pinned />
       <div className="mx-auto max-w-lg">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-brand-ink">
+        <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" />
           {t("返回首页")}
         </Link>
 
-        <div className="mt-6 rounded-xl border border-line bg-canvas p-6 sm:p-8">
-          <h1 className="text-xl font-bold text-strong">{t("举报链接")}</h1>
-          <p className="mt-2 text-sm text-muted">
+        <Card className="mt-6 p-6 sm:p-8">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{t("举报链接")}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             {t("如果你打开的短链接指向违规内容，请告诉我们。我们会在 24 小时内核查。")}
           </p>
 
           {done ? (
-            <div className="mt-6 rounded-lg border border-line bg-subtle p-4">
-              <p className="text-sm font-medium text-strong">{t("举报已提交")}</p>
-              <p className="mt-1 text-sm text-muted">{t("感谢你的反馈，我们会在 24 小时内核查。")}</p>
+            <div className="mt-6 rounded-md border border-border bg-muted p-4">
+              <p className="text-sm font-medium text-foreground">{t("举报已提交")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t("感谢你的反馈，我们会在 24 小时内核查。")}</p>
             </div>
           ) : (
             <form onSubmit={submit} className="mt-6 space-y-4">
-              <div>
-                <label htmlFor="report-code" className="mb-1 block text-xs font-medium text-muted">
-                  {t("短链代码")}
-                </label>
-                <input
+              <Field id="report-code" label={t("短链代码")}>
+                <Input
                   id="report-code"
                   required
                   maxLength={20}
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="abc123"
-                  className={`${inputClass()} w-full font-mono`}
+                  className="font-mono"
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label htmlFor="report-reason" className="mb-1 block text-xs font-medium text-muted">
-                  {t("举报原因")}
-                </label>
-                <select
+              <Field id="report-reason" label={t("举报原因")}>
+                <NativeSelect
                   id="report-reason"
                   required
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  className={`${inputClass()} w-full`}
                 >
                   <option value="">{t("请选择原因")}</option>
                   {REASONS.map((value) => (
@@ -131,48 +120,40 @@ export default function ReportPage() {
                       {reasonLabel(value)}
                     </option>
                   ))}
-                </select>
-              </div>
+                </NativeSelect>
+              </Field>
 
-              <div>
-                <label htmlFor="report-detail" className="mb-1 block text-xs font-medium text-muted">
-                  {t("详细说明")}
-                </label>
-                <textarea
+              <Field id="report-detail" label={t("详细说明")}>
+                <Textarea
                   id="report-detail"
                   rows={4}
                   maxLength={2000}
                   value={detail}
                   onChange={(e) => setDetail(e.target.value)}
                   placeholder={t("请描述你看到了什么，帮助我们核查")}
-                  className={`${inputClass()} w-full resize-y`}
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label htmlFor="report-contact" className="mb-1 block text-xs font-medium text-muted">
-                  {t("联系方式（选填）")}
-                </label>
-                <input
+              <Field id="report-contact" label={t("联系方式（选填）")}>
+                <Input
                   id="report-contact"
                   maxLength={255}
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
                   placeholder={t("邮箱或手机号，仅在需要核实时使用")}
-                  className={`${inputClass()} w-full`}
                 />
-              </div>
+              </Field>
 
-              <button type="submit" disabled={submitting} className={buttonClass({ className: "w-full" })}>
+              <Button type="submit" disabled={submitting} className="w-full">
                 {submitting ? t("提交中...") : t("提交举报")}
-              </button>
+              </Button>
             </form>
           )}
-        </div>
+        </Card>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-          <IcpNotice className="text-xs text-muted hover:text-brand" />
-          <PublicSecurityNotice className="text-xs text-muted hover:text-brand" />
+          <IcpNotice className="text-xs text-muted-foreground hover:text-foreground" />
+          <PublicSecurityNotice className="text-xs text-muted-foreground hover:text-foreground" />
         </div>
       </div>
     </div>

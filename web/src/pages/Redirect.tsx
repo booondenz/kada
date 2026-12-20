@@ -9,16 +9,15 @@ export default function RedirectPage() {
   useEffect(() => {
     if (!code) return;
 
-    // Redirect synchronously
     window.location.href = `/r/${code}`;
   }, [code]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
+    <div className="flex min-h-screen items-center justify-center bg-background">
       <div className="text-center">
-        <div className="animate-spin text-4xl mb-4">⏳</div>
-        <p className="text-muted">{t("正在跳转...")}</p>
-        <p className="text-xs text-faint mt-2">{t("短码: {code}", { code: code ?? "" })}</p>
+        <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <p className="text-foreground">{t("正在跳转...")}</p>
+        <p className="mt-2 font-mono text-xs text-muted-foreground">{t("短码: {code}", { code: code ?? "" })}</p>
       </div>
     </div>
   );
