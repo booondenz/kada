@@ -81,7 +81,7 @@ export function Globe({ counts }: { counts: CountryCount[] }) {
         role="img"
         aria-label={t("拖动可旋转")}
         tabIndex={0}
-        className="h-full w-full cursor-grab touch-none rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="h-full w-full cursor-grab touch-none rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
           drag.current = { x: event.clientX, y: event.clientY, yaw: yaw.current, pitch: pitch.current };

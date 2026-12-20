@@ -13,7 +13,6 @@ import {
   Split,
   ShieldCheck,
   Braces,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { NAV_SECTIONS, OPERATOR_NAV, navHrefFor } from "@/components/nav";
@@ -43,8 +42,6 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
   const t = useT();
   const token = getToken();
 
-  // Whether this browser holds the operator secret. Without one the routes answer 403, so there is nothing
-  // to ask; with one, the cheapest operator route is the check, and its answer is cached for the session.
   const secret = useSyncExternalStore(subscribeAdminSecret, getAdminSecret, () => "");
   const { data: isOperator } = useSWR(
     token && secret ? "admin-probe" : null,
@@ -67,28 +64,25 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
 
   const itemClass = (active: boolean) =>
     cn(
-      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-      active ? "bg-brand-soft text-brand-ink" : "text-muted hover:bg-muted-surface hover:text-strong",
+      "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition-colors",
+      active
+        ? "bg-sidebar-accent text-sidebar-accent-foreground"
+        : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
     );
 
   return (
-    <aside className="flex h-full w-[240px] shrink-0 flex-col border-r border-line bg-canvas">
-      <div className="flex h-14 items-center justify-between border-b border-line px-4">
-        <span className="text-lg font-bold text-strong">kada</span>
-        {onCloseMobile && (
-          <button onClick={onCloseMobile} className="rounded-lg p-1.5 text-faint transition hover:bg-muted-surface lg:hidden">
-            <X className="size-4" />
-          </button>
-        )}
+    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+      <div className="flex h-14 items-center px-4">
+        <Link to="/dashboard" className="text-base font-semibold tracking-tight" onClick={handleClick}>
+          kada
+        </Link>
       </div>
 
-      <nav data-nav="sidebar" className="flex-1 overflow-y-auto px-3 py-4">
+      <nav data-nav="sidebar" className="flex-1 overflow-y-auto px-3 py-2">
         {NAV_SECTIONS.map((section, index) => (
-          <div key={section.name ?? "home"} className={cn(index > 0 && "mt-6")}>
+          <div key={section.name ?? "home"} className={cn(index > 0 && "mt-5")}>
             {section.name ? (
-              <p className="mb-1.5 px-3 text-xs font-medium uppercase tracking-wider text-faint">
-                {t(section.name)}
-              </p>
+              <p className="mb-1 px-2 text-xs font-medium text-muted-foreground">{t(section.name)}</p>
             ) : null}
             <div className="space-y-0.5">
               {section.items.map((item) => {
@@ -102,7 +96,7 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
                     aria-current={active ? "page" : undefined}
                     className={itemClass(active)}
                   >
-                    <Icon className={cn("size-4 shrink-0", active && "text-brand-ink")} />
+                    <Icon className="size-4 shrink-0" />
                     <span>{t(item.name)}</span>
                   </Link>
                 );
@@ -112,7 +106,7 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
         ))}
 
         {isOperator ? (
-          <div data-nav="operator" className="mt-6">
+          <div data-nav="operator" className="mt-5">
             <Link
               to={OPERATOR_NAV.href}
               onClick={handleClick}

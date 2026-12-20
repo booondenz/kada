@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { Folder, Plus, Pencil, Trash2, Check, X } from "lucide-react";
+import { Plus, Pencil, Trash2, Check, X } from "lucide-react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { foldersAPI } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
-import { Button } from "@/components/ui/Button";
-import { inputClass } from "@/components/ui/Field";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatusRegion } from "@/components/StatusRegion";
 
 interface FolderItem {
   id: number;
@@ -74,10 +77,9 @@ export default function FoldersPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title={t("用文件夹组织你的短链接")} />
+      <PageHeader title={t("文件夹")} description={t("用文件夹组织你的短链接")} />
 
-      {/* Create new */}
-      <div className="rounded-xl border border-line bg-canvas shadow-sm p-4">
+      <Card className="p-4">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -85,15 +87,11 @@ export default function FoldersPage() {
           }}
           className="flex items-center gap-3"
         >
-          <div className="flex size-9 items-center justify-center rounded-lg bg-muted-surface shrink-0">
-            <Folder className="size-4 text-muted" />
-          </div>
-          <input
+          <Input
             type="text"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder={t("新建文件夹...")}
-            className="flex-1 border-none bg-transparent text-sm text-strong placeholder:text-faint focus:outline-none"
             maxLength={50}
           />
           <Button type="submit" size="sm" disabled={!newName.trim() || creating}>
@@ -101,60 +99,35 @@ export default function FoldersPage() {
             {t("新建")}
           </Button>
         </form>
-      </div>
+      </Card>
 
-      {/* A failed load is one sentence and a reload. It used to be an emoji, a heading and a paragraph,
-          which took the height of the list it was standing in for and read as a page of its own. */}
       {error ? (
-        <div className="py-16 text-center">
-          <p className="text-sm text-muted">{t("加载失败，请检查网络后重试。")}</p>
-          <button
-            onClick={() => mutate()}
-            className="mt-3 text-sm font-medium text-brand-ink hover:text-brand"
-          >
-            {t("重新加载")}
-          </button>
-        </div>
+        <StatusRegion state="error" onRetry={() => mutate()} />
       ) : isLoading ? (
-        /* Skeleton */
-        <div className="space-y-1.5">
+        <div className="space-y-2" aria-busy="true">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div
-              key={i}
-              className="animate-pulse rounded-xl border border-line bg-canvas p-4 flex items-center gap-4"
-            >
-              <div className="size-9 rounded-lg bg-muted-surface" />
+            <Card key={i} className="flex items-center gap-4 p-4">
               <div className="flex-1 space-y-2">
-                <div className="h-4 w-32 rounded bg-muted-surface" />
-                <div className="h-3 w-16 rounded bg-muted-surface" />
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-16" />
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       ) : folders.length === 0 ? (
-        /* Empty state: one line. The input that creates the first folder is directly above it, so a tile,
-           a heading and a sentence pointing at that input were three ways of saying what the form says. */
-        <p className="py-16 text-center text-sm text-muted">{t("还没有文件夹")}</p>
+        <StatusRegion state="empty" empty={t("还没有文件夹")} />
       ) : (
-        /* Folder list */
-        <div className="space-y-1.5">
+        <Card className="divide-y divide-border overflow-hidden p-0">
           {folders.map((f) => (
-            <div
-              key={f.id}
-              className="group rounded-xl border border-line bg-canvas p-4 flex items-center gap-4 hover:border-line hover:shadow-sm transition"
-            >
-              <div className="flex size-9 items-center justify-center rounded-lg bg-amber-50 shrink-0">
-                <Folder className="size-4 text-amber-600" />
-              </div>
-
-              <div className="flex-1 min-w-0">
+            <div key={f.id} className="flex items-center gap-4 p-4">
+              <div className="min-w-0 flex-1">
                 {editingId === f.id ? (
                   <div className="flex items-center gap-2">
-                    <input
+                    <Input
                       type="text"
                       value={editingName}
                       onChange={(e) => setEditingName(e.target.value)}
-                      className={inputClass(false, "h-8 w-56")}
+                      className="h-8 w-56"
                       autoFocus
                       onKeyDown={(e) => {
                         if (e.key === "Enter") handleRename(f.id);
@@ -164,26 +137,27 @@ export default function FoldersPage() {
                         }
                       }}
                     />
-                    <button
-                      onClick={() => handleRename(f.id)}
-                      className="p-1 rounded text-emerald-600 hover:bg-emerald-50 transition"
-                    >
+                    <Button type="button" variant="ghost" size="icon" className="size-8" onClick={() => handleRename(f.id)} aria-label={t("保存")}>
                       <Check className="size-3.5" />
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8"
+                      aria-label={t("取消")}
                       onClick={() => {
                         setEditingId(null);
                         setEditingName("");
                       }}
-                      className="p-1 rounded text-faint hover:bg-muted-surface transition"
                     >
                       <X className="size-3.5" />
-                    </button>
+                    </Button>
                   </div>
                 ) : (
                   <>
                     <p
-                      className="text-sm font-medium text-strong truncate cursor-pointer hover:text-brand-ink transition"
+                      className="cursor-pointer truncate text-sm font-medium text-foreground hover:underline"
                       onClick={() => {
                         setEditingId(f.id);
                         setEditingName(f.name);
@@ -192,52 +166,46 @@ export default function FoldersPage() {
                     >
                       {f.name}
                     </p>
-                    <p className="text-xs text-faint mt-0.5">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       {t("{f.link_count} 个链接", { "f.link_count": f.link_count })}
                     </p>
                   </>
                 )}
               </div>
 
-              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
-                <button
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("编辑")}
                   onClick={() => {
                     setEditingId(f.id);
                     setEditingName(f.name);
                   }}
-                  className="p-1.5 rounded-lg text-faint hover:text-muted hover:bg-muted-surface transition"
                 >
                   <Pencil className="size-3.5" />
-                </button>
+                </Button>
 
                 {deletingId === f.id ? (
-                  <div className="flex items-center gap-1.5 bg-red-50 px-2 py-1 rounded-lg">
-                    <span className="text-xs text-red-600">{t("删除？")}</span>
-                    <button
-                      onClick={() => handleDelete(f.id)}
-                      className="p-1 rounded text-red-600 hover:bg-red-100 transition"
-                    >
+                  <div className="flex items-center gap-1.5 rounded-md bg-destructive-surface px-2 py-1">
+                    <span className="text-xs text-destructive">{t("删除？")}</span>
+                    <Button type="button" variant="ghost" size="icon" className="size-7" onClick={() => handleDelete(f.id)} aria-label={t("确认删除")}>
                       <Check className="size-3" />
-                    </button>
-                    <button
-                      onClick={() => setDeletingId(null)}
-                      className="p-1 rounded text-faint hover:bg-raised transition"
-                    >
+                    </Button>
+                    <Button type="button" variant="ghost" size="icon" className="size-7" onClick={() => setDeletingId(null)} aria-label={t("取消")}>
                       <X className="size-3" />
-                    </button>
+                    </Button>
                   </div>
                 ) : (
-                  <button
-                    onClick={() => setDeletingId(f.id)}
-                    className="p-1.5 rounded-lg text-faint hover:text-red-500 hover:bg-red-50 transition"
-                  >
+                  <Button type="button" variant="ghost" size="icon" onClick={() => setDeletingId(f.id)} aria-label={t("删除")}>
                     <Trash2 className="size-3.5" />
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
           ))}
-        </div>
+        </Card>
       )}
     </div>
   );

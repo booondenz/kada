@@ -475,6 +475,9 @@ export const zh = {
   "已于 {time} 恢复访问。": "已于 {time} 恢复访问。",
   "恢复原因": "恢复原因",
   "处理记录": "处理记录",
+  "关闭": "关闭",
+  "打开导航": "打开导航",
+  "关闭导航": "关闭导航",
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -953,4 +956,7 @@ export const en: Messages = {
   "已于 {time} 恢复访问。": "Access was restored at {time}.",
   "恢复原因": "Restore reason",
   "处理记录": "Decision history",
+  "关闭": "Close",
+  "打开导航": "Open navigation",
+  "关闭导航": "Close navigation",
 };

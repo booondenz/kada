@@ -1,7 +1,23 @@
-import { Copy, ExternalLink, Pencil, Trash2, BarChart3, Check, QrCode, Download, X } from "lucide-react";
+import { Copy, ExternalLink, Pencil, Trash2, Check, QrCode, Download, MoreHorizontal } from "lucide-react";
 import { Link } from "react-router";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/lib/i18n";
 
 export interface LinkItem {
@@ -44,9 +60,7 @@ export function LinkCard({ link, onDelete, selectable, selected, onSelect }: Lin
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleDelete = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleDelete = async () => {
     if (deleting) return;
     setDeleting(true);
     try {
@@ -58,13 +72,6 @@ export function LinkCard({ link, onDelete, selectable, selected, onSelect }: Lin
     }
   };
 
-  const handleShowQR = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setShowQR(true);
-  };
-
-  // Generate QR code when modal opens
   useEffect(() => {
     if (showQR && !qrDataURL) {
       import("qrcode").then((QRCode) => {
@@ -82,211 +89,157 @@ export function LinkCard({ link, onDelete, selectable, selected, onSelect }: Lin
 
   return (
     <>
-      <div className={`group relative bg-canvas rounded-xl border transition-all duration-200 ${
-        selected ? "border-indigo-300 ring-2 ring-indigo-500/10 shadow-sm" : "border-line hover:border-line hover:shadow-md"
-      }`}>
-        <div className="flex items-start p-4 sm:p-5">
+      <div className={`px-4 py-3 ${selected ? "bg-accent" : ""}`}>
+        <div className="flex items-start gap-3">
           {selectable && (
-            <div className="pr-3 pt-0.5 shrink-0">
-              <input
-                type="checkbox"
+            <div className="pt-1">
+              <Checkbox
                 checked={selected}
-                onChange={(e) => onSelect?.(link.id, e.target.checked)}
-                onClick={(e) => e.stopPropagation()}
-                className="size-4 rounded border-line-strong text-brand-ink focus:ring-indigo-500 cursor-pointer"
+                onCheckedChange={(value) => onSelect?.(link.id, value === true)}
+                aria-label={link.title || t("未命名链接")}
               />
             </div>
           )}
-          <div className="flex min-w-0 flex-1 items-start justify-between gap-4">
-            <Link to={`/dashboard/links/${link.id}`} className="min-w-0 flex-1">
-            {/* Left: Info */}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1">
-                <h3 className="font-medium text-strong truncate text-sm sm:text-base">
-                  {link.title || t("未命名链接")}
-                </h3>
-                <span
-                  className={`shrink-0 px-1.5 py-0.5 text-[10px] font-medium rounded-full ${
-                    link.is_active
-                      ? "bg-green-100 text-green-700"
-                      : "bg-muted-surface text-muted"
-                  }`}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-3">
+              <Link to={`/dashboard/links/${link.id}`} className="min-w-0 flex-1">
+                <div className="flex min-w-0 items-center gap-2">
+                  <h3 className="min-w-[12ch] truncate text-sm font-medium text-foreground">
+                    {link.title || t("未命名链接")}
+                  </h3>
+                  <Badge variant={link.is_active ? "success" : "secondary"}>
+                    {link.is_active ? t("启用") : t("停用")}
+                  </Badge>
+                </div>
+              </Link>
+
+              <div className="flex shrink-0 items-center gap-1">
+                <Link
+                  to={analyticsHref}
+                  title={t("点击统计")}
+                  className="inline-flex items-center rounded-md px-2 py-1 text-sm font-medium tabular-nums text-foreground hover:bg-accent"
                 >
-                  {link.is_active ? t("启用") : t("停用")}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 text-sm">
-                <span className="text-brand-ink font-mono text-xs sm:text-sm truncate">
-                  {link.short_url}
-                </span>
-                <button
-                  onClick={handleCopy}
-                  className={`shrink-0 p-1 rounded transition-colors ${
-                    copied
-                      ? "text-green-500 bg-green-50"
-                      : "text-faint hover:text-brand-ink"
-                  }`}
-                  title={t("复制链接")}
-                >
-                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                </button>
-              </div>
-
-              <p className="text-xs text-faint mt-1 truncate max-w-md">
-                {link.original_url}
-              </p>
-
-              {link.description && (
-                <p className="text-xs text-muted mt-1 line-clamp-1">{link.description}</p>
-              )}
-            </div>
-            </Link>
-
-            {/* Right: Stats & Actions. The count is its own link so it is not nested inside the detail link. */}
-            <div className="flex items-center gap-3 shrink-0">
-              <Link
-                to={analyticsHref}
-                title={t("点击统计")}
-                className="group flex items-center gap-1 rounded-lg px-1.5 py-1 text-sm transition-colors hover:bg-brand-soft"
-              >
-                <BarChart3 className="w-3.5 h-3.5 text-faint transition-colors group-hover:text-brand-ink" />
-                <span className="font-semibold text-body tabular-nums transition-colors group-hover:text-brand-ink">
                   {link.click_count.toLocaleString()}
-                </span>
-              </Link>
-
-              <button
-                onClick={handleShowQR}
-                className="p-1.5 text-faint hover:text-brand-ink hover:bg-brand-soft rounded-lg transition-colors"
-                title={t("二维码")}
-              >
-                <QrCode className="w-4 h-4" />
-              </button>
-
-              <a
-                href={link.short_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="p-1.5 text-faint hover:text-brand-ink hover:bg-brand-soft rounded-lg transition-colors"
-                title={t("打开链接")}
-              >
-                <ExternalLink className="w-4 h-4" />
-              </a>
-
-              <Link
-                to={`/dashboard/links/${link.id}`}
-                onClick={(e) => e.stopPropagation()}
-                className="p-1.5 text-faint hover:text-brand-ink hover:bg-brand-soft rounded-lg transition-colors"
-                title={t("编辑")}
-              >
-                <Pencil className="w-4 h-4" />
-              </Link>
-
-              <button
-                onClick={handleDelete}
-                disabled={deleting}
-                className="p-1.5 text-faint hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
-                title={t("删除")}
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+                </Link>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="hidden sm:inline-flex"
+                  aria-label={t("二维码")}
+                  title={t("二维码")}
+                  onClick={() => setShowQR(true)}
+                >
+                  <QrCode className="size-4" />
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon" aria-label={t("更多")} title={t("更多")}>
+                      <MoreHorizontal className="size-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem className="sm:hidden" onSelect={() => setShowQR(true)}>
+                      <QrCode className="size-4" />
+                      {t("二维码")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <a href={link.short_url} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="size-4" />
+                        {t("打开链接")}
+                      </a>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to={`/dashboard/links/${link.id}`}>
+                        <Pencil className="size-4" />
+                        {t("编辑")}
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive" disabled={deleting} onSelect={() => void handleDelete()}>
+                      <Trash2 className="size-4" />
+                      {t("删除")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
+
+            <div className="mt-1 flex min-w-0 items-center gap-1">
+              <span className="truncate font-mono text-xs text-foreground sm:text-sm">{link.short_url}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                aria-label={t("复制链接")}
+                title={t("复制链接")}
+                onClick={handleCopy}
+              >
+                {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+              </Button>
+            </div>
+            <p className="mt-1 hidden truncate text-xs text-muted-foreground sm:block">{link.original_url}</p>
+            {link.description ? (
+              <p className="mt-1 hidden truncate text-xs text-muted-foreground sm:block">{link.description}</p>
+            ) : null}
           </div>
         </div>
       </div>
 
-      {/* QR Code Modal */}
-      {showQR && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
-          onClick={() => setShowQR(false)}
-        >
-          <div
-            className="bg-canvas rounded-2xl shadow-xl p-6 max-w-sm w-full mx-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-strong">{t("二维码")}</h3>
-              <button
-                onClick={() => setShowQR(false)}
-                className="p-1.5 rounded-lg text-faint hover:text-muted hover:bg-muted-surface transition"
-              >
-                <X className="size-4" />
-              </button>
+      <Dialog open={showQR} onOpenChange={setShowQR}>
+        <DialogContent closeLabel={t("关闭")}>
+          <DialogHeader>
+            <DialogTitle>{t("二维码")}</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center gap-4">
+            <div className="rounded-xl border border-border bg-background p-3">
+              {qrDataURL ? (
+                <img src={qrDataURL} alt="QR Code" width={224} height={224} />
+              ) : (
+                <div className="flex size-56 items-center justify-center">
+                  <div className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                </div>
+              )}
             </div>
-
-            <div className="flex flex-col items-center gap-4">
-              {/* QR Image */}
-              <div className="bg-canvas border border-line rounded-xl p-3">
-                {qrDataURL ? (
-                  // A data: URL produced locally by qrcode's canvas, so there is no remote host to
-                  // allowlist and nothing for the image optimizer to fetch: an <img> passes it through.
-                  <img src={qrDataURL} alt="QR Code" width={224} height={224} />
-                ) : (
-                  <div className="size-56 flex items-center justify-center">
-                    <div className="size-8 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
-                  </div>
-                )}
-              </div>
-
-              <p className="text-sm font-mono text-muted text-center break-all">
-                {link.short_url}
-              </p>
-
-              <div className="flex items-center gap-2 w-full">
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(link.short_url);
-                    toast.success(t("已复制"));
-                  }}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-4 py-2 text-sm font-medium text-body hover:bg-gray-50 transition"
-                >
-                  <Copy className="size-3.5" />
-                  {t("复制链接")}
-                </button>
-                {qrDataURL && (
-                  <a
-                    href={qrDataURL}
-                    download={`kada-qr-${link.short_code}.png`}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition"
-                  >
+            <p className="text-center font-mono text-sm break-all text-muted-foreground">{link.short_url}</p>
+            <div className="flex w-full items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                onClick={() => {
+                  navigator.clipboard.writeText(link.short_url);
+                  toast.success(t("已复制"));
+                }}
+              >
+                <Copy className="size-3.5" />
+                {t("复制链接")}
+              </Button>
+              {qrDataURL ? (
+                <Button asChild>
+                  <a href={qrDataURL} download={`kada-qr-${link.short_code}.png`}>
                     <Download className="size-3.5" />
                     {t("下载")}
                   </a>
-                )}
-              </div>
+                </Button>
+              ) : null}
             </div>
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
 
-/** Skeleton placeholder shown while loading */
 export function LinkCardPlaceholder() {
   return (
-    <div className="bg-canvas rounded-xl border border-line p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-4 animate-pulse">
+    <div className="px-4 py-3">
+      <div className="flex items-start justify-between gap-4">
         <div className="flex-1 space-y-2">
-          <div className="flex items-center gap-2">
-            <div className="h-5 w-32 bg-raised rounded-md sm:w-44" />
-            <div className="h-4 w-10 bg-raised rounded-full" />
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="h-4 w-48 bg-muted-surface rounded-md" />
-            <div className="h-3.5 w-3.5 bg-muted-surface rounded" />
-          </div>
-          <div className="h-3 w-64 bg-muted-surface rounded" />
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-4 w-56" />
         </div>
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:block h-6 w-16 bg-raised rounded-md" />
-          <div className="h-8 w-8 bg-muted-surface rounded-lg" />
-          <div className="h-8 w-8 bg-muted-surface rounded-lg" />
-          <div className="h-8 w-8 bg-muted-surface rounded-lg" />
-        </div>
+        <Skeleton className="h-8 w-16" />
       </div>
     </div>
   );

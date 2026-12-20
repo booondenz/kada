@@ -10,7 +10,10 @@ import { join } from "node:path";
 
 const appPort = process.argv[2] ?? "3000";
 const debugPort = 9224;
-const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+const EDGE = process.env.CHROME_PATH
+  || (process.platform === "win32"
+    ? "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+    : "/usr/bin/google-chrome");
 const profile = join(tmpdir(), `kada-timing-${Date.now()}`);
 mkdirSync(profile, { recursive: true });
 

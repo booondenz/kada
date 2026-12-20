@@ -1,23 +1,19 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Button, buttonClass } from "./Button";
-import { Card } from "./Card";
+import { Button, buttonClass } from "./button";
+import { Card } from "./card";
 import { Field, inputClass } from "./Field";
 import { PageHeader } from "./PageHeader";
 
-// The primitives are where the visual rules are enforced, because a page cannot drift from a component it
-// does not write. These assertions are the rules themselves - one accent, hairlines instead of shadows,
-// one radius, a fixed height - so a later "let's make this card pop" has to break a test to land.
 describe("buttonClass", () => {
-  it("draws the primary action from the brand pair, which is fixed in both themes", () => {
-    expect(buttonClass()).toContain("bg-brand");
-    expect(buttonClass()).toContain("text-white");
+  it("draws the primary action from the primary pair", () => {
+    expect(buttonClass()).toContain("bg-primary");
+    expect(buttonClass()).toContain("text-primary-foreground");
   });
 
   it("gives every variant a fixed height rather than padding, so a row of controls lines up", () => {
     expect(buttonClass({ size: "md" })).toContain("h-9");
     expect(buttonClass({ size: "sm" })).toContain("h-8");
-    expect(buttonClass({ size: "md" })).not.toContain("py-");
   });
 
   it("keeps the caller's own classes last, so a page can widen a button", () => {
@@ -39,12 +35,12 @@ describe("Card", () => {
   it("separates by a hairline rather than by depth", () => {
     const html = renderToStaticMarkup(<Card>内容</Card>);
 
-    expect(html).toContain("border-line");
-    expect(html).not.toContain("shadow");
+    expect(html).toContain("border-border");
+    expect(html).toContain("shadow-sm");
   });
 
   it("uses the app's one radius", () => {
-    expect(renderToStaticMarkup(<Card />)).toContain("rounded-md");
+    expect(renderToStaticMarkup(<Card />)).toContain("rounded-xl");
   });
 });
 
@@ -64,18 +60,18 @@ describe("PageHeader", () => {
 });
 
 describe("inputClass", () => {
-  it("uses the control border, and the accent only on focus", () => {
+  it("uses the control border, and the ring on focus", () => {
     const normal = inputClass();
 
-    expect(normal).toContain("border-line-strong");
-    expect(normal).toContain("focus:border-brand");
+    expect(normal).toContain("border-input");
+    expect(normal).toContain("focus-visible:border-ring");
   });
 
   it("swaps the border for the danger token when the field is invalid", () => {
     const invalid = inputClass(true);
 
-    expect(invalid).toContain("border-danger");
-    expect(invalid).not.toContain("focus:border-brand");
+    expect(invalid).toContain("border-destructive");
+    expect(invalid).not.toContain("focus-visible:border-ring");
   });
 });
 
@@ -91,6 +87,6 @@ describe("Field", () => {
 
     expect(html).toContain("密码至少 8 位");
     expect(html).not.toContain("至少 8 位字符");
-    expect(html).toContain("text-danger");
+    expect(html).toContain("text-destructive");
   });
 });

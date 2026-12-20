@@ -1,184 +1,181 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 /*
- * Dark mode is driven by `data-theme` on <html>, not by the `prefers-color-scheme` media query.
- *
- * Tailwind's default `dark:` variant asks the browser directly, which cannot be overridden by a
- * preference the app stores itself. Making the attribute the single source of truth means the OS setting
- * and an explicit choice travel the same path, and a component never has to care which one won.
- * The script index.html carries sets the attribute before the first paint, so there is no flash.
+ * Dark mode is driven by `data-theme` on <html>, not by the `prefers-color-scheme` media query
+ * and not by a `.dark` class. The bootstrap script sets the attribute before the first paint.
  */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/*
- * Semantic colours.
- *
- * Components refer to a role (`text-body`, `bg-canvas`) rather than a shade (`text-gray-700`), because a
- * shade that reads correctly on white is usually wrong on near-black. Every token below is redefined for
- * dark mode, so a component written against these needs no `dark:` variant at all.
- *
- * Fixed colours - brand fills, status tints - are deliberately NOT redefined. `bg-indigo-600 text-white`
- * is a pair: brightening the indigo for a dark theme would hand a light blue to white text and make the
- * primary buttons unreadable, and a colour that does not change can never change the meaning of its
- * partner. Where a fixed colour would genuinely fail on a dark surface the component says so with a
- * `dark:` variant, which keeps those few deliberate choices visible instead of hiding them in a ramp.
- */
-@theme {
-  --color-brand: #4f46e5;        /* indigo-600 brand color */
-  --color-brand-dark: #4338ca;   /* indigo-700 */
-  --color-brand-soft: #eef2ff;   /* indigo-50: brand-tinted surface */
-  --color-brand-ink: #4338ca;    /* indigo-700: text and icons on that surface */
-
-  /*
-   * Tailwind v4 has no `dark` config key; both themes are expressed as CSS variables. The light values
-   * mirror Tailwind's default palette, so replacing a `bg-gray-50` with `bg-subtle` does not change the
-   * light appearance at all - the tokens exist so that one class can mean two things.
-   */
-  --color-canvas: #ffffff;       /* page and card background */
-  --color-subtle: #f9fafb;       /* gray-50: recessed panels, table headers */
-  --color-muted-surface: #f3f4f6;/* gray-100: chips, inert controls */
-  --color-raised: #e5e7eb;       /* gray-200: selected / filled states */
-  --color-strong: #111827;       /* gray-900: headings and primary text */
-  --color-body: #374151;         /* gray-700: body text */
-  --color-muted: #6b7280;        /* gray-500: secondary text */
-  --color-faint: #9ca3af;        /* gray-400: placeholders, disabled, icons */
-  --color-line: #e5e7eb;         /* gray-200: borders and dividers */
-  --color-line-strong: #d1d5db;  /* gray-300: control borders, hover dividers */
-
-  /*
-   * Two roles the neutral ramp cannot express, because neither is a grey: a link, which is the accent read
-   * as type, and an error, which is red. Both are defined twice for the same reason the neutrals are -
-   * indigo-700 and red-600 are legible on white and disappear on the near-black canvas, indigo-300 and
-   * red-400 the other way round - so a component writes `text-link` or `text-danger` and stops thinking
-   * about which theme is on.
-   */
-  --color-link: #4338ca;         /* indigo-700: inline links and text actions */
-  --color-danger: #dc2626;       /* red-600: field errors, failed states */
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.646 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+  --success: oklch(0.527 0.154 150.069);
+  --success-surface: oklch(0.527 0.154 150.069 / 0.12);
+  --warning: oklch(0.555 0.163 48.998);
+  --warning-surface: oklch(0.555 0.163 48.998 / 0.12);
+  --destructive-surface: oklch(0.577 0.245 27.325 / 0.12);
+  --radius: 0.625rem;
 }
 
-/* Dark theme: the neutral roles move to a near-black canvas and light type. */
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /*
-   * One ramp, one hue, and the hue is the page's own rather than the accent's.
-   *
-   * The scale is DeepSeek Harness's `neutral-bluish` ramp (950 / 875 / 850 / 800, spelled out below), and it
-   * replaces a set of Tailwind greys picked shade by shade: those were `#0b1220` for the page and `#111827`
-   * for a card, both of them navy, so every neutral carried a blue cast that fought the indigo accent.
-   *
-   * The four surfaces are an order, darkest at the back, and lightness is elevation - a card is lighter than
-   * the page it sits on, never a shadow:
-   *
-   *   950  #151517  the page                        subtle
-   *   875  #232324  cards, the sidebar, the top bar canvas
-   *   850  #2c2c2e  chips, inert controls, hover    muted-surface
-   *   800  #353638  filled and selected states      raised
-   */
-  --color-subtle: #151517;
-  --color-canvas: #232324;
-  --color-muted-surface: #2c2c2e;
-  --color-raised: #353638;
-
-  --color-strong: #f9fafb;
-  --color-body: #cfd3d6;
-  --color-muted: #adb2b8;
-  /* 3 points lighter than the ramp's caption step (#81858c): this one carries text - timestamps, the filing
-     number - and #81858c lands at 4.24:1 on the card, just under AA. #8a8f96 is 4.82:1. */
-  --color-faint: #8a8f96;
-
-  /*
-   * Hairlines are white at 12% and 16%, the way the reference palette draws them: a fixed grey is only right
-   * on the surface it was measured against, while an alpha border keeps its contrast on the card, on a chip
-   * and on the page behind both.
-   */
-  --color-line: #ffffff1f;
-  --color-line-strong: #ffffff29;
-
-  --color-link: #a5b4fc;         /* indigo-300 */
-  --color-danger: #f25a5a;       /* the ramp's red-400, which is legible on 875 and calmer than #f87171 */
-
-  /*
-   * Status tints.
-   *
-   * `bg-emerald-50 text-emerald-700` is a pair - a tinted surface and the ink that belongs on it - and in a
-   * dark theme the `-50` half is the problem: a #ecfdf5 patch on a #151517 page is a glowing pastel hole,
-   * with the ink for a light theme on top of it. So both halves move together, exactly as brand-soft and
-   * brand-ink do: the surface becomes a wash of its own hue over whatever is behind it, and the ink moves up
-   * its scale to the step that is legible on that wash. A pair cannot half-move.
-   *
-   * Brand fills are deliberately absent: `bg-indigo-600 text-white` is already a high-contrast pair, and
-   * lightening the indigo for a dark theme is how white type ends up on a pale blue button.
-   */
-  --color-emerald-50: rgb(16 185 129 / 0.14);
-  --color-emerald-100: rgb(16 185 129 / 0.22);
-  --color-emerald-600: #34d399;
-  --color-emerald-700: #34d399;
-  --color-green-50: rgb(34 197 94 / 0.14);
-  --color-green-100: rgb(34 197 94 / 0.22);
-  --color-green-500: #4ade80;
-  --color-green-700: #4ade80;
-  --color-amber-50: rgb(245 158 11 / 0.14);
-  --color-amber-100: rgb(245 158 11 / 0.22);
-  --color-amber-200: rgb(245 158 11 / 0.32);
-  --color-amber-600: #fbbf24;
-  --color-amber-700: #fbbf24;
-  --color-amber-800: #fcd34d;
-  --color-red-50: rgb(239 68 68 / 0.14);
-  --color-red-100: rgb(239 68 68 / 0.22);
-  --color-red-500: #f87171;
-  --color-red-600: #f87171;
-  --color-red-700: #f87171;
-  --color-blue-50: rgb(59 130 246 / 0.14);
-  --color-blue-700: #93c5fd;
-  --color-sky-50: rgb(14 165 233 / 0.14);
-  --color-sky-600: #38bdf8;
-  --color-sky-700: #7dd3fc;
-  --color-rose-50: rgb(244 63 94 / 0.14);
-  --color-rose-700: #fda4af;
-  --color-violet-50: rgb(139 92 246 / 0.14);
-  --color-violet-600: #a78bfa;
-  --color-violet-700: #c4b5fd;
-
-  /*
-   * The brand tint is a *surface role*, not a fixed pair: `bg-brand-soft text-brand-ink` is a chip, a
-   * selected nav item, an icon tile. Both halves therefore move together, or they meet in the middle - a
-   * light chip carrying light ink, which is what happens when only one of the two is themed.
-   *
-   * `brand-soft` was a solid `indigo-900`, which made the selected nav row the loudest block on the screen.
-   * It is the accent as a tint over the card colour instead, so the row reads as selected rather than as a
-   * hole cut in the sidebar.
-   */
-  --color-brand-soft: rgb(99 102 241 / 0.18);
-  --color-brand-ink: #c7d2fe;    /* indigo-200 */
-
-  /*
-   * `gray-50` is remapped because this app uses it as a neutral surface (`bg-gray-50`, `bg-gray-50/50`,
-   * `border-gray-50`, `hover:bg-gray-50`), never as one half of a fixed pair: every place it appears sits
-   * under `text-*` classes that are themselves themed, or holds no text at all. Left alone it paints
-   * white panels and near-white code chips on a near-black page, with light text on top of them.
-   *
-   * It follows the page colour, which is what it used to follow: a recessed chip is the surface behind the
-   * card, not a step in front of it.
-   *
-   * It is deliberately the only raw Tailwind neutral remapped here. `indigo-600`, `red-600` and the other
-   * brand/status shades are fixed pairs (`bg-indigo-600 text-white`, `bg-red-50 text-red-600`) whose two
-   * halves must keep their contrast, and remapping one half is how a primary button ends up with white
-   * text on a pale blue fill.
-   */
-  --color-gray-50: #151517;
-
-  /*
-   * `white` stays literal white in both themes. It is not a surface role here: it is the type on the
-   * selected segment of the language capsule, and the type on a brand fill (`bg-brand text-white`). Those
-   * are pairs whose two halves have to keep their contrast in either theme. Only `bg-canvas` follows it.
-   */
-  --color-white: #ffffff;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.708 0 0);
+  --chart-3: oklch(0.556 0 0);
+  --chart-4: oklch(0.439 0 0);
+  --chart-5: oklch(0.371 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.922 0 0);
+  --sidebar-primary-foreground: oklch(0.205 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+  --success: oklch(0.792 0.209 151.711);
+  --success-surface: oklch(0.792 0.209 151.711 / 0.16);
+  --warning: oklch(0.828 0.189 84.429);
+  --warning-surface: oklch(0.828 0.189 84.429 / 0.16);
+  --destructive-surface: oklch(0.704 0.191 22.216 / 0.16);
 }
 
-body {
-  background: var(--color-subtle);
-  color: var(--color-strong);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-destructive-surface: var(--destructive-surface);
+
+  /* Role aliases so leftover class names still resolve during the restyle. */
+  --color-canvas: var(--card);
+  --color-subtle: var(--muted);
+  --color-muted-surface: var(--muted);
+  --color-raised: var(--accent);
+  --color-strong: var(--foreground);
+  --color-body: var(--foreground);
+  --color-faint: var(--muted-foreground);
+  --color-line: var(--border);
+  --color-line-strong: var(--input);
+  --color-brand: var(--primary);
+  --color-brand-dark: var(--primary);
+  --color-brand-soft: var(--sidebar-accent);
+  --color-brand-ink: var(--sidebar-accent-foreground);
+  --color-link: var(--foreground);
+  --color-danger: var(--destructive);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html,
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

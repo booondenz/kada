@@ -15,26 +15,20 @@ import tailwind from "@tailwindcss/postcss";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 
-// One file's worth of utilities is enough: the probe content drives which classes get generated.
 const probe = join(root, "src", "app", "theme-probe-probe.tsx");
 const content = `
 export function Probe() {
   return (
-    <div className="bg-canvas bg-subtle bg-white bg-gray-50 bg-gray-100 bg-brand-soft text-strong text-body text-muted text-faint text-gray-400 border-line border-gray-200 dark:bg-gray-900">
-      <span className="bg-red-50 text-red-600 border-red-200" />
-      <span className="bg-green-50 text-green-700" />
-      <span className="bg-amber-50 text-amber-600" />
-      <span className="bg-indigo-50 text-indigo-600" />
-      <span className="bg-blue-50 text-blue-600" />
+    <div className="bg-background bg-card bg-muted bg-primary bg-sidebar bg-sidebar-accent text-foreground text-muted-foreground text-primary-foreground border-border border-input dark:bg-background">
+      <span className="bg-destructive text-destructive-foreground" />
+      <span className="bg-success-surface text-success" />
+      <span className="bg-warning-surface text-warning" />
     </div>
   );
 }
 `;
 
 const css = readFileSync(join(root, "src", "globals.css"), "utf8");
-
-// Tailwind reads candidate classes from the file system, so hand it the probe through a virtual file
-// using its @source directive rather than writing a scratch file into the source tree.
 const withSource = `@source "${probe.replace(/\\/g, "/")}";\n${css}`;
 
 const { writeFileSync, rmSync, mkdirSync } = await import("node:fs");
@@ -61,60 +55,29 @@ check(
 );
 check(
   "semantic tokens are redefined for dark mode",
-  /--color-canvas:\s*#232324/.test(darkBlock) && /--color-strong:\s*#f9fafb/.test(darkBlock)
+  /--background:\s*oklch\(0\.145 0 0\)/.test(darkBlock) && /--foreground:\s*oklch\(0\.985 0 0\)/.test(darkBlock)
 );
 check(
-  "brand fills are NOT redefined, so bg-indigo-600 text-white keeps working",
-  !/--color-indigo-600/.test(darkBlock) && !/--color-indigo-500/.test(darkBlock),
-  "a brand fill and white type are one fixed pair; lightening the fill makes it unreadable"
+  "primary fills follow the theme so the near-black action stays readable",
+  /--primary:\s*oklch\(0\.922 0 0\)/.test(darkBlock) && /--primary-foreground:\s*oklch\(0\.205 0 0\)/.test(darkBlock)
 );
-// Status tints moved into the themed set: `bg-red-50 text-red-600` is a pair like brand-soft/brand-ink,
-// and on a near-black page the `-50` half is a glowing patch with light-theme ink on it. A pair may only
-// move as a pair, so an ink without its surface is the failure this checks for.
-const statusHues = ["red", "green", "amber", "emerald", "sky", "violet", "blue", "rose"];
-for (const hue of statusHues) {
-  const ink = new RegExp(`--color-${hue}-(500|600|700|800):`).test(darkBlock);
-  const surface = new RegExp(`--color-${hue}-50:`).test(darkBlock);
-  check(
-    `the ${hue} tint moves as a pair (surface and ink together)`,
-    ink === surface,
-    surface
-      ? `${hue}-50 is redefined without an ink to sit on it, which leaves light-theme text on a dark wash`
-      : `${hue}-500/600/700 is redefined without its -50 surface`
-  );
-}
-// The tint is a surface role, so both halves have to move: a light chip whose ink did not follow would
-// carry light text on a light fill.
-check(
-  "the brand tint and its ink BOTH follow the theme",
-  /--color-brand-soft:\s*rgb\(99 102 241/.test(darkBlock) && /--color-brand-ink:\s*#c7d2fe/.test(darkBlock),
-  "bg-brand-soft and text-brand-ink are a pair; theme them together or not at all"
-);
-// gray-50 is used as a neutral surface across the app; left alone it paints white panels on a near-black
-// page. It is a neutral, not one half of a brand/status pair, which is why it may be remapped here.
-check(
-  "gray-50 is remapped for dark mode, so bg-gray-50 and hover:bg-gray-50 do not stay white",
-  /--color-gray-50:\s*#151517/.test(darkBlock),
-  "expected --color-gray-50 to be redefined in the dark block"
-);
-check("bg-canvas is generated", /\.bg-canvas\s*\{/.test(out));
-check("text-strong is generated", /\.text-strong\s*\{/.test(out));
-check("border-line is generated", /\.border-line\s*\{/.test(out));
-check("bg-brand-soft still resolves", /\.bg-brand-soft\s*\{/.test(out));
-check(
-  "a fixed palette utility still resolves to its own value",
-  /\.bg-indigo-600\s*\{[^}]*#4f46e5/.test(out.replace(/\s+/g, " ")) || /--color-indigo-600:\s*oklch/.test(out),
-  "bg-indigo-600 must not be redirected through a theme token"
-);
+check("bg-background is generated", /\.bg-background\s*\{/.test(out));
+check("text-foreground is generated", /\.text-foreground\s*\{/.test(out));
+check("border-border is generated", /\.border-border\s*\{/.test(out));
+check("bg-primary still resolves", /\.bg-primary\s*\{/.test(out));
 check(
   "the dark block comes after the base declarations (cascade order)",
   out.indexOf("[data-theme=") > out.indexOf(":root") || out.indexOf("[data-theme=") > 0
 );
-// The variant must not depend on the media query: that is the thing an explicit choice could not override.
 check(
   "no prefers-color-scheme query is emitted for the variant",
   !/@media\s*\(prefers-color-scheme:\s*dark\)/.test(out),
   "the variant must be attribute-driven only"
+);
+check(
+  "no .dark class is introduced as the theme switch",
+  !/\.dark\s*\{/.test(css) && !/@custom-variant dark \(&:is\(\.dark/.test(css),
+  "theme stays on [data-theme=dark]"
 );
 
 let failures = 0;

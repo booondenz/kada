@@ -7,6 +7,8 @@ import { getToken } from "@/lib/auth";
 import { useI18n, useT } from "@/lib/i18n";
 import { formatWhen } from "@/lib/localeFormat";
 import { StatusRegion } from "@/components/StatusRegion";
+import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { BreakdownBars, BreakdownCard } from "@/components/insight/BreakdownCard";
 import { ClicksChart } from "@/components/insight/ClicksChart";
 import { Globe, type CountryCount } from "@/components/insight/Globe";
@@ -172,15 +174,16 @@ export function AnalyticsView({
 
   return (
     <div className="space-y-4" data-state={phase === "empty" ? "empty" : undefined}>
+      <PageHeader title={t("统计")} />
       {linkId ? (
         <Link
           to="/dashboard/analytics"
-          className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-body"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4" /> {t("全部统计")}
         </Link>
       ) : null}
-      {linkMissing ? <p className="text-sm text-muted">{t("这条链接的统计读不出来。")}</p> : null}
+      {linkMissing ? <p className="text-sm text-muted-foreground">{t("这条链接的统计读不出来。")}</p> : null}
       {phase === "loading" ? <StatusRegion state="loading" /> : null}
       {phase === "error" ? <StatusRegion state="error" onRetry={onRetry} /> : null}
       {showBoard ? (
@@ -198,12 +201,12 @@ export function AnalyticsView({
           />
           <ClicksChart daily={daily} quiet={phase === "empty" ? t("暂无点击数据") : undefined} />
           <div className="grid gap-4 lg:grid-cols-3">
-            <section className="rounded-xl border border-line bg-canvas p-5 lg:col-span-2">
-              <h2 className="text-sm font-medium text-body">{t("国家 / 地区")}</h2>
+            <Card className="p-5 lg:col-span-2">
+              <h2 className="text-sm font-medium text-foreground">{t("国家 / 地区")}</h2>
               <div className="mt-4 grid items-center gap-4 sm:grid-cols-2">
                 <Globe counts={countries} />
                 {countries.length === 0 ? (
-                  <p className="text-sm leading-6 text-muted">{t("点击没有记录国家或地区")}</p>
+                  <p className="text-sm leading-6 text-muted-foreground">{t("点击没有记录国家或地区")}</p>
                 ) : (
                   <BreakdownBars
                     rows={countries.map((country) => ({
@@ -214,7 +217,7 @@ export function AnalyticsView({
                   />
                 )}
               </div>
-            </section>
+            </Card>
             <BreakdownCard
               title={t("平台")}
               empty={t("暂无平台数据")}

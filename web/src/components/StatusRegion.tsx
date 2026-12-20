@@ -1,11 +1,10 @@
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyTitle } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/lib/i18n";
 
-/**
- * Loading, empty, and failure, as three different sentences.
- *
- * A skeleton row is not used here. Empty is a reason, failure is a reason plus a retry, and neither is a
- * zero painted where a number failed to arrive.
- */
 export function StatusRegion({
   state,
   empty,
@@ -14,37 +13,40 @@ export function StatusRegion({
 }: {
   state: "loading" | "empty" | "error";
   empty?: string;
-  /** Replaces the generic failure sentence when the caller already knows a more specific one. */
   message?: string;
   onRetry?: () => void;
 }) {
   const t = useT();
   if (state === "loading") {
     return (
-      <p data-state="loading" className="py-16 text-center text-sm text-muted">
-        {t("加载中...")}
-      </p>
+      <div data-state="loading" aria-busy="true" className="space-y-3 py-8">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-3/4" />
+        <p className="text-center text-sm text-muted-foreground">{t("加载中...")}</p>
+      </div>
     );
   }
   if (state === "error") {
     return (
-      <div data-state="error" className="py-16 text-center">
-        <p className="text-sm text-muted">{message ?? t("加载失败，请检查网络后重试。")}</p>
-        {onRetry ? (
-          <button
-            type="button"
-            onClick={onRetry}
-            className="mt-4 text-sm font-medium text-brand-ink hover:text-brand"
-          >
-            {t("重新加载")}
-          </button>
-        ) : null}
+      <div data-state="error" className="py-8">
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription className="flex flex-col items-start gap-3 text-destructive">
+            <span>{message ?? t("加载失败，请检查网络后重试。")}</span>
+            {onRetry ? (
+              <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+                {t("重新加载")}
+              </Button>
+            ) : null}
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }
   return (
-    <p data-state="empty" className="py-16 text-center text-sm text-muted">
-      {empty}
-    </p>
+    <Empty data-state="empty">
+      <EmptyTitle>{empty}</EmptyTitle>
+    </Empty>
   );
 }

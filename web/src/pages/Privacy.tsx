@@ -5,44 +5,36 @@ import { PublicSecurityNotice } from "@/components/PublicSecurityNotice";
 import { TopBarControls } from "@/components/TopBarControls";
 import { useI18n, useT } from "@/lib/i18n";
 
-/**
- * Privacy policy for the guest-session product.
- *
- * Opening the site creates a session whose token lives in this browser. There is no recoverable identity
- * and no profile page. The copy below is that product, in both languages.
- */
 export default function PrivacyPage() {
   const t = useT();
   const { locale } = useI18n();
   const isZh = locale === "zh";
 
   return (
-    <div className="min-h-dvh bg-subtle px-4 py-10">
+    <div className="min-h-dvh bg-background px-4 py-10">
       <TopBarControls pinned />
       <div className="mx-auto max-w-3xl">
         <Link
           to="/dashboard"
-          className="inline-flex items-center gap-1.5 text-sm text-brand-ink hover:text-brand"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-4" />
           {t("返回首页")}
         </Link>
 
-        <article className="mt-6 rounded-xl border border-line bg-canvas p-6 shadow-sm sm:p-8">
-          <h1 className="text-2xl font-bold text-strong">{t("隐私政策")}</h1>
-          <p className="mt-2 text-sm text-muted">{t("最近更新日期：2026-12-01")}</p>
+        <article className="mt-6">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("隐私政策")}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{t("最近更新日期：2026-12-01")}</p>
 
           {isZh ? <ChinesePolicy /> : <EnglishPolicy />}
         </article>
 
-        {/* The same number the homepage carries: this page is the other one a visitor reaches without an
-            account, and a policy that states who operates the site should say which filing it runs under. */}
         <div className="mt-6 text-center">
-          <IcpNotice className="text-xs text-muted hover:text-brand" />
-          <span className="mx-2 text-xs text-faint">·</span>
-          <PublicSecurityNotice className="text-xs text-muted hover:text-brand" />
-          <span className="mx-2 text-xs text-faint">·</span>
-          <Link to="/report" className="text-xs text-muted hover:text-brand">
+          <IcpNotice className="text-xs text-muted-foreground hover:text-foreground" />
+          <span className="mx-2 text-xs text-muted-foreground">·</span>
+          <PublicSecurityNotice className="text-xs text-muted-foreground hover:text-foreground" />
+          <span className="mx-2 text-xs text-muted-foreground">·</span>
+          <Link to="/report" className="text-xs text-muted-foreground hover:text-foreground">
             {t("举报")}
           </Link>
         </div>
@@ -53,18 +45,17 @@ export default function PrivacyPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-6">
-      <h2 className="text-base font-semibold text-strong">{title}</h2>
-      <div className="mt-2 space-y-2 text-sm leading-relaxed text-body">{children}</div>
+    <section className="mt-8">
+      <h2 className="text-base font-semibold text-foreground">{title}</h2>
+      <div className="mt-2 space-y-2 text-sm leading-7 text-foreground">{children}</div>
     </section>
   );
 }
 
-/** A list item with a label, used for the "what we store" table. */
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <li className="flex flex-col gap-0.5 sm:flex-row sm:gap-2">
-      <span className="shrink-0 font-medium text-strong sm:w-32">{label}</span>
+      <span className="shrink-0 font-medium text-foreground sm:w-32">{label}</span>
       <span>{children}</span>
     </li>
   );
@@ -115,7 +106,7 @@ export function ChinesePolicy() {
       <Section title="六、你能做什么">
         <p>
           你可以删除自己创建的短链和相关内容。因为会话不能认领，也不能恢复，我们无法凭一个身份把数据交到另一台设备上。如需联系，请写
-          <a href="mailto:privacy@kada.click" className="text-brand-ink hover:text-brand">
+          <a href="mailto:privacy@kada.click" className="text-foreground underline underline-offset-4">
             {" "}
             privacy@kada.click
           </a>
@@ -193,7 +184,7 @@ export function EnglishPolicy() {
         <p>
           You can delete the short links and related items you created. Because a session cannot be claimed
           or restored, we cannot hand the data to someone on another device. To reach us, email{" "}
-          <a href="mailto:privacy@kada.click" className="text-brand-ink hover:text-brand">
+          <a href="mailto:privacy@kada.click" className="text-foreground underline underline-offset-4">
             privacy@kada.click
           </a>
           .
