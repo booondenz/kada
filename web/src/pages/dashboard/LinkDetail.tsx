@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
   Copy, ExternalLink, Pencil, Save, X, Check, QrCode, Download,
@@ -105,30 +105,40 @@ export default function LinkDetailPage() {
   const allTags = tagData?.tags ?? [];
   const verifiedDomains = (domainData?.domains ?? []).filter((d: { verified: boolean }) => d.verified);
 
+  const requestId = useRef(0);
+
+  const applyLink = (l: LinkDetail) => {
+    setLink(l);
+    setEditTitle(l.title || "");
+    setEditDescription(l.description || "");
+    setEditOriginalUrl(l.original_url || "");
+    setEditShortCode(l.short_code || "");
+    setEditDomain(l.domain || "");
+    setEditExpiresAt(l.expires_at ? l.expires_at.slice(0, 16) : "");
+    setEditFolderId(l.folder_id ?? null);
+    setEditTagIds((l.tags ?? []).map((tag: TagInfo) => tag.id));
+    setEditUtmSource(l.utm_source || "");
+    setEditUtmMedium(l.utm_medium || "");
+    setEditUtmCampaign(l.utm_campaign || "");
+    setEditUtmTerm(l.utm_term || "");
+    setEditUtmContent(l.utm_content || "");
+    setEditIosUrl(l.ios_url || "");
+    setEditAndroidUrl(l.android_url || "");
+  };
+
   const fetchLink = useCallback(() => {
     if (!token) return;
+    const current = ++requestId.current;
+    setLoading(true);
+    setLoadFailed(false);
     linksAPI.get(token, id)
       .then((data) => {
+        if (current !== requestId.current) return;
         setLoadFailed(false);
-        const l = data.link || data;
-        setLink(l);
-        setEditTitle(l.title || "");
-        setEditDescription(l.description || "");
-        setEditOriginalUrl(l.original_url || "");
-        setEditShortCode(l.short_code || "");
-        setEditDomain(l.domain || "");
-        setEditExpiresAt(l.expires_at ? l.expires_at.slice(0, 16) : "");
-        setEditFolderId(l.folder_id ?? null);
-        setEditTagIds((l.tags ?? []).map((tag: TagInfo) => tag.id));
-        setEditUtmSource(l.utm_source || "");
-        setEditUtmMedium(l.utm_medium || "");
-        setEditUtmCampaign(l.utm_campaign || "");
-        setEditUtmTerm(l.utm_term || "");
-        setEditUtmContent(l.utm_content || "");
-        setEditIosUrl(l.ios_url || "");
-        setEditAndroidUrl(l.android_url || "");
+        applyLink(data.link || data);
       })
       .catch((err: unknown) => {
+        if (current !== requestId.current) return;
         if (err instanceof ApiError && err.status === 404) {
           setLink(null);
           setLoadFailed(false);
@@ -136,10 +146,22 @@ export default function LinkDetailPage() {
         }
         setLoadFailed(true);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (current === requestId.current) setLoading(false);
+      });
   }, [id, token]);
 
-  useEffect(() => { fetchLink(); }, [fetchLink]);
+  useEffect(() => {
+    setLink(null);
+    setEditing(false);
+    setShowQR(false);
+    setQrURL(null);
+    setCopied(false);
+    fetchLink();
+    return () => {
+      requestId.current += 1;
+    };
+  }, [fetchLink]);
 
   useEffect(() => {
     if (showQR && link && !qrURL) {
@@ -185,7 +207,9 @@ export default function LinkDetailPage() {
       if (editPassword) payload.password = editPassword;
       if (editExpiresAt) payload.expires_at = new Date(editExpiresAt).toISOString();
       const updated = await linksAPI.update(token, link.id, payload);
-      setLink({ ...link, ...updated });
+      const next = (updated.link || updated) as LinkDetail;
+      applyLink({ ...link, ...next });
+      setQrURL(null);
       setEditing(false);
       toast.success(t("已更新"));
     } catch (e: unknown) {
@@ -389,7 +413,12 @@ export default function LinkDetailPage() {
                             style={{ backgroundColor: tag.color, color: tagInk(tag.color) }}
                           >
                             {tag.name}
-                            <button type="button" onClick={() => setEditTagIds(prev => prev.filter(id => id !== tag.id))} className="rounded-sm p-0.5">
+                            <button
+                              type="button"
+                              onClick={() => setEditTagIds(prev => prev.filter(id => id !== tag.id))}
+                              className="rounded-sm p-0.5"
+                              aria-label={t("删除标签")}
+                            >
                               <X className="size-2.5" />
                             </button>
                           </span>
