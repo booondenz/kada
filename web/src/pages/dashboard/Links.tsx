@@ -51,8 +51,13 @@ export default function DashboardPage() {
 
   const { data, error, mutate } = useSWR(
     token ? [`links`, page, search, folderId, tagId, sort] : null,
-    () => linksAPI.list(token!, page, PAGE_SIZE, search, folderId, tagId, sort)
+    () => linksAPI.list(token!, page, PAGE_SIZE, search, folderId, tagId, sort),
+    { keepPreviousData: true },
   );
+
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [page, search, folderId, tagId, sort]);
 
   const { data: folderData } = useSWR(
     token ? "folders" : null,
