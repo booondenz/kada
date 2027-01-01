@@ -61,6 +61,7 @@ export default function EventsPage() {
   const { data, error, mutate } = useSWR(
     token ? ["analytics-events", page] : null,
     () => analyticsAPI.events(token!, page, 20),
+    { keepPreviousData: true },
   );
   const { data: visits, error: visitError } = useSWR(
     token ? "analytics-events-visit-count" : null,
